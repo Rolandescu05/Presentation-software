@@ -1,67 +1,48 @@
-/* The service (order of worship) and the left column it shares with the library. */
-
-.sidebar-split {
-  display: grid;
-  min-height: 0;
-  background: var(--surface);
-  border-right: 1px solid var(--line-soft);
-}
-
-.sidebar-split > .panel {
-  border-right: none;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.sidebar-split > .library .tree {
-  flex: 1;
-  min-height: 0;
-}
-
-.split-handle {
-  position: relative;
-  height: 9px;
-  cursor: row-resize;
-  touch-action: none;
-}
-
-.split-handle::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 4px;
-  height: 1px;
-  background: var(--line-soft);
-}
-
-.split-handle::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 2px;
-  width: 28px;
-  height: 5px;
-  margin-left: -14px;
-  border-radius: 3px;
-  background: var(--surface-3);
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.split-handle:hover::after,
-.split-handle:focus-visible::after {
-  opacity: 1;
-}
-
-.split-handle:focus-visible {
-  outline: none;
-}
+/* The service (order of worship): the left column of every workspace except Settings. */
 
 /* Panel */
 
 .service-panel {
   position: relative;
+  width: 272px;
+  height: 100%;
+  overflow: hidden;
+  border-right: 1px solid var(--line-soft);
+}
+
+.service-panel.collapsed {
+  width: 40px;
+  background: var(--surface);
+}
+
+.service-expand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 0;
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.service-expand:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.service-expand-arrow {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.service-expand-label {
+  writing-mode: vertical-rl;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .service-head {
@@ -158,6 +139,11 @@
   overflow-y: auto;
   flex: 1;
   min-height: 0;
+}
+
+.service-list.empty {
+  flex: none;
+  padding: 0;
 }
 
 .service-row {

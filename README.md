@@ -131,7 +131,7 @@ The app remembers the assignment. If a TV is unplugged, its output closes and re
 
 In **Present**:
 
-- Pick a song in the **Library** on the left. Its slides appear in the middle, coloured by section (Verse, Chorus, Bridge).
+- Click an item in the **Service** on the left. Its slides appear in the middle, coloured by section (Verse, Chorus, Bridge). Songs are added to the service from **Songs**.
 - **Click** a slide to see it in **Preview**. **Double-click** it, or press **Enter**, to send it live.
 - The live slide has a gold frame, here and in the **Live** monitor on the right.
 - Use **Quick text** on the right to show an announcement or a verse straight away. A blank line starts a new slide.
@@ -156,11 +156,11 @@ If a song has more than one arrangement, pick it from the **Arrangement** list a
 
 ## Planning the service
 
-The **Service** panel sits above the Library in Present. It holds the order of the meeting, top to bottom, and saves itself after every change.
+The **Service** panel is the left column of every workspace except Settings, so you can build the service while you browse songs or the Bible. It holds the order of the meeting, top to bottom, and saves itself after every change. The **‹** button folds it away to a thin strip when you need the room.
 
 Adding things:
 
-- **Drag a song** from the Library into the Service, between any two items.
+- In **Songs**, **drag a song** from the Library into the Service, between any two items. Clicking a song in the Service while in Songs opens it in the editor.
 - Or **right-click a song** and choose **Add to service**. The **Add to service** button above the slides adds whatever is on the grid.
 - **Bible passages:** in **Bible**, pick the verses and press **Add to service** above the slides. The passage is kept as it looks then, in every translation shown.
 - **Custom slides** (announcements, a prayer list): the **+** button in the Service panel. A blank line starts a new slide. Quick text also has an **Add to service** button.
