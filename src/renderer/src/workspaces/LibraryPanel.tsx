@@ -202,17 +202,36 @@ export function LibraryPanel({ onOpen, activeId }: { onOpen(id: string): void; a
     >
       <div className="panel-head">
         <h2>Library</h2>
-        <button
-          className="icon-button"
-          title="New song, import, new folder"
-          aria-label="Add songs"
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect()
-            openMenuAt({ clientX: rect.left, clientY: rect.bottom + 4, currentTarget: e.currentTarget }, addMenu())
-          }}
-        >
-          +
-        </button>
+        <div className="library-head-actions">
+          <select
+            className="library-sort"
+            value={sort}
+            aria-label="Order of the library"
+            title={searching ? 'Search results are listed best match first' : 'Order of the library'}
+            disabled={searching}
+            onChange={(e) => {
+              setSort(e.target.value as LibrarySort)
+              writePref(SORT_KEY, e.target.value)
+            }}
+          >
+            {LIBRARY_SORTS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <button
+            className="icon-button"
+            title="New song, import, new folder"
+            aria-label="Add songs"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect()
+              openMenuAt({ clientX: rect.left, clientY: rect.bottom + 4, currentTarget: e.currentTarget }, addMenu())
+            }}
+          >
+            +
+          </button>
+        </div>
       </div>
       <div className="search">
         <input
@@ -243,23 +262,6 @@ export function LibraryPanel({ onOpen, activeId }: { onOpen(id: string): void; a
               </button>
             ))}
           </div>
-          <select
-            className="library-sort"
-            value={sort}
-            aria-label="Order of the library"
-            title={searching ? 'Search results are listed best match first' : 'Order of the library'}
-            disabled={searching}
-            onChange={(e) => {
-              setSort(e.target.value as LibrarySort)
-              writePref(SORT_KEY, e.target.value)
-            }}
-          >
-            {LIBRARY_SORTS.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.label}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
       <ul className="tree">

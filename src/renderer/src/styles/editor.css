@@ -215,20 +215,26 @@ input[type='range'] {
 
 .search-options {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
   margin-top: 6px;
 }
 
+.search-options .segmented {
+  display: flex;
+  width: 100%;
+}
+
 .search-options .segmented button {
+  flex: 1;
   padding: 3px 8px;
 }
 
+.library-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .library-sort {
-  min-width: 0;
-  flex: 1;
-  max-width: 130px;
   padding: 3px 6px;
   font-size: var(--fs-xs);
 }
