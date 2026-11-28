@@ -83,7 +83,7 @@ interface State {
   step(delta: 1 | -1): void
   sendText(text: string): void
   patch(patch: LivePatch): void
-  toggle(layer: 'black' | 'logo' | 'textCleared'): void
+  toggle(layer: 'black' | 'logo' | 'textCleared' | 'backgroundCleared'): void
   clearAll(): void
   setOutputConfig(config: OutputConfig): Promise<void>
 }
@@ -207,7 +207,9 @@ export const useApp = create<State>((set, get) => ({
       nextSlide: target.slides[index + 1] ?? null,
       textCleared: false,
       logo: false,
-      black: false
+      black: false,
+      // A slide going live ends the countdown before the service.
+      countdown: null
     })
   },
 
@@ -257,7 +259,18 @@ export const useApp = create<State>((set, get) => ({
 
   clearAll() {
     set({ liveItem: null, liveIndex: null })
-    get().patch({ slide: null, nextSlide: null, itemTitle: '', textCleared: false, logo: false, black: false })
+    // Everything off: text, background, countdown, logo and black. The stage message and sermon timer stay.
+    get().patch({
+      slide: null,
+      nextSlide: null,
+      itemTitle: '',
+      textCleared: false,
+      logo: false,
+      black: false,
+      background: null,
+      backgroundCleared: false,
+      countdown: null
+    })
   },
 
   async setOutputConfig(config) {

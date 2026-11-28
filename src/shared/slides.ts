@@ -18,6 +18,9 @@ export function backgroundCss(background: SongBackground): string {
       const dim = Math.min(0.85, Math.max(0, background.dim))
       return `linear-gradient(rgba(0,0,0,${dim}), rgba(0,0,0,${dim})), url("${mediaUrl(background.file)}") center / cover no-repeat, #000`
     }
+    case 'video':
+      // Videos are drawn by a <video> element; this is what shows while it loads.
+      return '#000'
   }
 }
 
@@ -28,7 +31,7 @@ export function resolveSlideStyle(style: SongStyle | undefined): SlideStyle | un
   if (style.fontSize) out.fontSize = style.fontSize
   if (style.textColour) out.textColour = style.textColour
   if (style.uppercase) out.uppercase = true
-  if (style.background) out.background = backgroundCss(style.background)
+  if (style.background) out.background = style.background
   return Object.keys(out).length ? out : undefined
 }
 

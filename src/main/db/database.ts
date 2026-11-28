@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import Database from 'better-sqlite3'
 import { SECTION_STYLES } from '@shared/sections'
+import { cleanBackground } from '@shared/look'
 import { searchKey } from '@shared/search'
 import {
   defaultSongStyle,
@@ -10,7 +11,6 @@ import {
   type LibrarySong,
   type SectionType,
   type Song,
-  type SongBackground,
   type SongSection,
   type SongStyle,
   type SongTheme
@@ -179,16 +179,7 @@ const between = (v: unknown, min: number, max: number): number | null =>
 /** Only well-formed values reach the slide CSS. */
 export function cleanStyle(input: Partial<SongStyle> | undefined): SongStyle {
   const s = input ?? {}
-  let background: SongBackground | null = null
-  const b = s.background as Partial<Record<string, unknown>> | null | undefined
-  if (b?.kind === 'colour' && colour(b.colour)) background = { kind: 'colour', colour: colour(b.colour)! }
-  if (b?.kind === 'gradient' && colour(b.from) && colour(b.to)) {
-    background = { kind: 'gradient', from: colour(b.from)!, to: colour(b.to)! }
-  }
-  if (b?.kind === 'image' && typeof b.file === 'string' && /^[\w.-]+$/.test(b.file)) {
-    const dim = typeof b.dim === 'number' && Number.isFinite(b.dim) ? Math.min(0.85, Math.max(0, b.dim)) : 0.35
-    background = { kind: 'image', file: b.file, dim }
-  }
+  const background = cleanBackground(s.background)
   return {
     ...defaultSongStyle,
     fontSize: between(s.fontSize, 24, 200),

@@ -135,7 +135,10 @@ In **Present**:
 - **Click** a slide to see it in **Preview**. **Double-click** it, or press **Enter**, to send it live.
 - The live slide has a gold frame, here and in the **Live** monitor on the right.
 - Use **Quick text** on the right to show an announcement or a verse straight away. A blank line starts a new slide.
-- Type a **message to the stage** (for example "Repeat chorus") and press **Show**. Only the Stage output shows it.
+- Type a **message to the stage** (for example "Repeat chorus") and press **Show**, or click one of the quick messages under the box. Only the Stage output shows it, and it flashes when it appears. Change the quick messages in **Settings › Look**.
+- **Backgrounds** under the slides: click a picture or video to put it behind the text on the TVs, with a cross-fade. Drop files on the strip (or press **Add…**) to add them; right-click one to rename or remove it. Videos loop without sound. A song with its own background (Songs › Font and background) shows that one while it is live; yours comes back after it.
+- **Countdown**: a number of minutes, or until a time (for example 10:00), shown big on the audience screen with a line above it. Sending a slide live ends it.
+- **Sermon timer**: shown on the Stage output next to the clock. Give it a length to count down; it turns gold in the last two minutes and red, counting up, once the time is over. Without a length it counts up.
 
 Keyboard shortcuts (they work whenever you are not typing in a field):
 
@@ -144,11 +147,14 @@ Keyboard shortcuts (they work whenever you are not typing in a field):
 | `→` `↓` `Space` `Page Down` | Next slide |
 | `←` `↑` `Page Up` | Previous slide |
 | `Enter` | Send the previewed slide live |
-| `Esc` | Clear the text, keep the background (press again to bring it back) |
-| `Shift+Esc` | Clear everything |
+| `Esc` or `F2` | Clear the text, keep the background (press again to bring it back) |
+| `F3` | Clear the background, keep the text on black (press again to bring it back) |
+| `Shift+Esc` or `F1` | Clear everything: text, background, countdown, logo |
 | `Ctrl+↓` `Ctrl+↑` | Next / previous item of the service, on the grid |
 | `B` | Black screen on/off |
-| `L` | Logo / welcome screen on/off |
+| `L` or `F4` | Logo screen on/off |
+
+`F1` to `F4` work even while you are typing in a box.
 
 Presentation remotes (clickers) send Page Up and Page Down, so they work too.
 
@@ -267,13 +273,24 @@ To rename or remove a translation, press **⋯** next to it.
 - **Side by side** or **Stacked** chooses how several translations share a slide. **Verses per slide** is *Auto* by default, which fits as many verses as stay readable.
 - `Ctrl+F` jumps back to the reference box.
 
-Each translation's reference is shown above its own text, in its own language's style (`János 3,16` and `Ioan 3:16`). The Stage output shows the main translation's text.
+Each translation's reference is shown below (or above, see **Settings › Look**) its own text, in its own language's style (`János 3,16` and `Ioan 3:16`). The Stage output shows the main translation's text.
+
+A verse too long for one slide is split over two or more, at the end of a sentence or a comma where possible, in every translation alike. Its label shows the part, for example `8,9 (1/2)`, and the verse number appears on the first part only.
 
 Verses are matched by chapter and verse number. A few books are numbered differently between traditions (some Psalms count the title as verse 1), so check the side-by-side text there.
 
+## Look (Settings)
+
+Under the screens in **Settings**:
+
+- **Logo screen**: a main line, a second line (for example a welcome in Hungarian and Romanian), an optional picture such as the church logo, and its own background.
+- **Transitions**: how long text and backgrounds take to fade. 0 switches at once.
+- **Bible references**: above or below the verses.
+- **Quick stage messages**: the buttons under the stage message box, one per line.
+
 ## Where the data lives
 
-The library, services and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures are copied into the `media` folder next to it, and imported Bibles are kept in `bibles.sqlite`. Copy all of them to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
+The library, services and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures and videos are copied into the `media` folder next to it, and imported Bibles are kept in `bibles.sqlite`. Copy all of them to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
 
 ---
 

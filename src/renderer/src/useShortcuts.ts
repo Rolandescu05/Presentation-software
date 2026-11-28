@@ -24,6 +24,15 @@ export function useShortcuts(): void {
         return
       }
       if (useMenuOpen()) return
+      // F1 to F4 clear the screens from anywhere, even while typing, as in other presentation programs.
+      if (['F1', 'F2', 'F3', 'F4'].includes(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey && !document.querySelector('.modal-backdrop')) {
+        if (e.key === 'F1') app.clearAll()
+        else if (e.key === 'F2') app.toggle('textCleared')
+        else if (e.key === 'F3') app.toggle('backgroundCleared')
+        else app.toggle('logo')
+        e.preventDefault()
+        return
+      }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !isTyping(e.target)) {
         const key = e.key.toLowerCase()
         const editorOpen = app.mode === 'songs' && !!useEditor.getState().draft

@@ -17,14 +17,38 @@
 
 .aud-screen,
 .aud,
-.aud-bg,
-.aud-layer {
+.aud-layer,
+.fade-layer,
+.bg-view {
   position: absolute;
   inset: 0;
 }
 
-.aud-layer {
-  animation: aud-fade 220ms ease-out;
+/* Cross-fades: the new layer fades in on top, the old one fades out underneath. Durations come from the look. */
+.fade-layer.enter {
+  animation-name: aud-fade;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+.fade-layer.leaving {
+  opacity: 0;
+  transition-property: opacity;
+  transition-timing-function: ease-in;
+}
+
+.bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bg-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
 }
 
 .aud-text {
@@ -47,29 +71,94 @@
 }
 
 .aud-logo {
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.aud-logo.on {
+  opacity: 1;
+}
+
+.aud-logo-body {
+  position: absolute;
+  inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 28px;
+  padding: 0 140px;
+  text-align: center;
+}
+
+.aud-logo-image {
+  max-width: 900px;
+  max-height: 520px;
+  object-fit: contain;
 }
 
 .aud-logo-text {
   font-family: 'Source Serif 4 Variable', Georgia, serif;
   font-size: 150px;
   font-weight: 500;
+  line-height: 1.1;
   color: #f5efe4;
   letter-spacing: 0.01em;
+}
+
+.aud-logo-image + .aud-logo-text {
+  font-size: 96px;
+}
+
+.aud-logo-sub {
+  font-family: 'Noto Sans Variable', sans-serif;
+  font-size: 56px;
+  font-weight: 500;
+  color: rgba(245, 239, 228, 0.8);
+}
+
+.aud-countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.55);
+}
+
+.aud-countdown-title {
+  font-size: 72px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.aud-countdown-time {
+  font-size: 300px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 .aud-black {
   background: #000;
   opacity: 0;
   transition: opacity 260ms ease;
-  animation: none;
   pointer-events: none;
 }
 
 .aud-black.on {
   opacity: 1;
+}
+
+@keyframes stage-flash {
+  50% {
+    background: #fff3dd;
+    transform: scale(1.015);
+  }
 }
 
 @keyframes aud-fade {
@@ -209,7 +298,33 @@
   text-overflow: ellipsis;
 }
 
+.stage-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 64px;
+  font-weight: 700;
+  padding: 2px 22px;
+  border-radius: 14px;
+  background: #1d2a22;
+  color: #9fe0b0;
+}
+
+.stage-timer.paused {
+  background: #23262b;
+  color: #8d939a;
+}
+
+.stage-timer.soon {
+  background: #3a2a12;
+  color: #f4b860;
+}
+
+.stage-timer.over {
+  background: #e5484d;
+  color: #fff;
+}
+
 .stage-message {
+  animation: stage-flash 0.5s ease-in-out 3;
   margin: 0 56px 28px;
   padding: 22px 36px;
   border-radius: 18px;
@@ -220,11 +335,4 @@
   text-align: center;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .aud-layer {
-    animation: none;
-  }
-  .aud-black {
-    transition: none;
-  }
-}
+/* No reduced-motion override here: fades on the TVs are the operator's choice (Settings › Look, 0 ms cuts). */

@@ -252,6 +252,17 @@ textarea {
   height: 100%;
 }
 
+.present-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.present-main > .grid-area {
+  flex: 1;
+}
+
 .panel {
   display: flex;
   flex-direction: column;
@@ -573,6 +584,71 @@ textarea {
   background: transparent;
 }
 
+.stage-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset {
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.preset:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.preset.on {
+  background: var(--live);
+  border-color: var(--live);
+  color: #22180a;
+  font-weight: 600;
+}
+
+.timers input,
+.timers select {
+  font-size: var(--fs-sm);
+}
+
+.timer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.timer-row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.timer-row input.narrow {
+  width: 68px;
+}
+
+.timer-row .secondary.quiet {
+  background: transparent;
+}
+
+.timer-reading {
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-reading.soon {
+  color: var(--live);
+}
+
+.timer-reading.over {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .quick textarea {
   width: 100%;
 }
@@ -736,4 +812,50 @@ textarea {
   margin-top: 28px;
   color: var(--text-3);
   font-size: var(--fs-sm);
+}
+
+/* Settings: Look */
+
+.settings-subhead {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 600;
+  margin: 40px 0 4px;
+}
+
+.look-settings .output-row p kbd {
+  margin-left: 0;
+}
+
+.look-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+
+.stack-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.look-label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  margin: 16px 0 8px;
+}
+
+.look-preview {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
+.look-settings textarea {
+  width: 100%;
+  font-family: var(--font-ui);
 }
