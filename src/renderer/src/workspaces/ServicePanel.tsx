@@ -11,6 +11,16 @@ import { SONG_MIME } from './LibraryPanel'
 /** Dragging an item inside the service carries its index. */
 export const SERVICE_ITEM_MIME = 'application/x-vespers-service-item'
 
+const COLLAPSED_KEY = 'vespers.serviceCollapsed'
+
+function savedCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 const KIND_ICON: Record<ServiceItem['kind'], string> = { song: 'song', scripture: 'bible', text: 'slides', heading: 'heading' }
 
 function canDrop(e: DragEvent): boolean {
@@ -119,6 +129,34 @@ export function ServicePanel(): ReactNode {
   const [dragging, setDragging] = useState<number | null>(null)
   const [editing, setEditing] = useState<{ item: TextItem | null; index: number | null } | null>(null)
   const songs = useMemo(() => new Map((library?.songs ?? []).map((s) => [s.id, s])), [library])
+  const mode = useApp((s) => s.mode)
+  const [collapsed, setCollapsedState] = useState(savedCollapsed)
+  const setCollapsed = (value: boolean): void => {
+    setCollapsedState(value)
+    try {
+      localStorage.setItem(COLLAPSED_KEY, value ? '1' : '0')
+    } catch {
+      // Only a convenience.
+    }
+  }
+
+  if (collapsed) {
+    return (
+      <section className="service-panel collapsed" aria-label="Service">
+        <button
+          className="service-expand"
+          onClick={() => setCollapsed(false)}
+          title="Show the service"
+          aria-label="Show the service"
+        >
+          <span className="service-expand-arrow">›</span>
+          <span className="service-expand-label">
+            Service{service ? ` · ${service.items.filter((i) => i.kind !== 'heading').length}` : ''}
+          </span>
+        </button>
+      </section>
+    )
+  }
 
   if (!service)
     return (
@@ -290,6 +328,14 @@ export function ServicePanel(): ReactNode {
         <div className="service-actions">
           <button
             className="icon-button"
+            title="Hide the service panel"
+            aria-label="Hide the service panel"
+            onClick={() => setCollapsed(true)}
+          >
+            ‹
+          </button>
+          <button
+            className="icon-button"
             title="Add custom slides or a heading"
             aria-label="Add to service"
             onClick={(e) => {
@@ -336,7 +382,7 @@ export function ServicePanel(): ReactNode {
         </div>
       </div>
 
-      <ol className="service-list">
+      <ol className={`service-list ${items.length === 0 ? 'empty' : ''}`}>
         {items.map((item, i) => {
           const lib = item.kind === 'song' ? songs.get(item.songId) : undefined
           const missing = item.kind === 'song' && !!library && !lib
@@ -368,7 +414,12 @@ export function ServicePanel(): ReactNode {
                   setDragging(null)
                   setDropIndex(null)
                 }}
-                onClick={() => (item.kind === 'heading' ? undefined : void store.show(item.id))}
+                onClick={() => {
+                  if (item.kind === 'heading') return
+                  // In Songs a click opens the song in the editor, so it can be checked before the service.
+                  if (mode === 'songs' && item.kind === 'song') useApp.getState().openEditor(item.songId, 'lyrics')
+                  else void store.show(item.id)
+                }}
                 onDoubleClick={() => (item.kind === 'heading' ? void promptHeading(null, item) : void store.goLive(item.id))}
                 onContextMenu={(e) => void itemMenu(e, item, i)}
                 onKeyDown={(e) => onRowKey(e, item, i)}
@@ -400,8 +451,9 @@ export function ServicePanel(): ReactNode {
 
       {items.length === 0 && (
         <div className={`service-empty ${dropIndex !== null ? 'drop' : ''}`}>
-          <p>Drag songs here from the library, or right-click a song and choose Add to service.</p>
-          <p>Bible passages: pick verses in Bible and press Add to service.</p>
+          <p>In Songs, drag a song here, or right-click it and choose Add to service.</p>
+          <p>In Bible, pick the verses and press Add to service.</p>
+          <p>The + button above adds custom slides and headings.</p>
         </div>
       )}
       {items.length > 0 && dropIndex === null && (

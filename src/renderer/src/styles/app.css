@@ -232,11 +232,23 @@ textarea {
   overflow: hidden;
 }
 
+.workspace.with-service {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.workspace-main {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
 /* Present */
 
 .present {
   display: grid;
-  grid-template-columns: 288px minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) 380px;
   height: 100%;
 }
 

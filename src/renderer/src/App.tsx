@@ -10,6 +10,7 @@ import { useShortcuts } from './useShortcuts'
 import { ComingSoon } from './workspaces/ComingSoon'
 import { Present } from './workspaces/Present'
 import { Screens } from './workspaces/Screens'
+import { ServicePanel } from './workspaces/ServicePanel'
 import { ImportDialog } from './workspaces/songs/ImportDialog'
 import { SongsWorkspace } from './workspaces/songs/SongsWorkspace'
 
@@ -26,12 +27,16 @@ export function App(): ReactNode {
     <div className="app">
       <TopBar />
       <ModeRail />
-      <main className="workspace">
-        {mode === 'present' && <Present />}
-        {mode === 'settings' && <Screens />}
-        {mode === 'songs' && <SongsWorkspace />}
-        {mode === 'bible' && <BibleWorkspace />}
-        {mode === 'slides' && <ComingSoon mode={mode} />}
+      <main className={`workspace ${mode === 'settings' ? '' : 'with-service'}`}>
+        {/* The service stays on the left in every workspace, so songs and passages can be added from anywhere. */}
+        {mode !== 'settings' && <ServicePanel />}
+        <div className="workspace-main">
+          {mode === 'present' && <Present />}
+          {mode === 'settings' && <Screens />}
+          {mode === 'songs' && <SongsWorkspace />}
+          {mode === 'bible' && <BibleWorkspace />}
+          {mode === 'slides' && <ComingSoon mode={mode} />}
+        </div>
       </main>
       <ImportDialog />
       <ContextMenuHost />

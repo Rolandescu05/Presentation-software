@@ -169,8 +169,6 @@ export const useApp = create<State>((set, get) => ({
       api.getOutputStatus()
     ])
     set({ library, live, displays, outputConfig, outputStatus })
-    const first = library.songs[0]
-    if (first) await get().selectSong(first.id)
   },
 
   async selectSong(id) {

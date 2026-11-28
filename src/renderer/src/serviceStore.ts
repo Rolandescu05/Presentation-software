@@ -154,6 +154,9 @@ export const useService = create<ServiceState>((set, get) => {
           await window.api.setCurrentServiceId(created.id)
           set({ service: created, list: await window.api.listServices(), status: 'saved' })
         }
+        // Start with the first item of the service on the grid.
+        const first = get().service?.items.find((i) => i.kind !== 'heading')
+        if (first && !useApp.getState().selected) await get().show(first.id)
       })()
       return loadOnce
     },

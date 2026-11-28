@@ -21,7 +21,7 @@ export function SlideGrid(): ReactNode {
   if (!selected) {
     return (
       <section className="grid-area empty">
-        <p>Pick a song from the library or an item from the service to see its slides.</p>
+        <p>Click an item in the service to see its slides. Add songs from Songs, and passages from Bible.</p>
       </section>
     )
   }
