@@ -203,6 +203,20 @@ export function getPassage(db: BibleDb, translationId: string, reference: BibleR
   return { translationId, verses }
 }
 
+/**
+ * The highest verse number of each chapter of a book in one translation, indexed by
+ * chapter - 1. Chapters the translation lacks are 0. Used by the From/To verse pickers.
+ */
+export function getVerseCounts(db: BibleDb, translationId: string, book: string): number[] {
+  const rows = db
+    .prepare('SELECT chapter, MAX(verse) AS last FROM verses WHERE translation_id = ? AND book = ? GROUP BY chapter')
+    .all(translationId, book) as { chapter: number; last: number }[]
+  const chapters = rows.reduce((n, r) => Math.max(n, r.chapter), 0)
+  const counts = new Array<number>(chapters).fill(0)
+  for (const r of rows) if (r.chapter >= 1) counts[r.chapter - 1] = r.last
+  return counts
+}
+
 /** Turns typed words into a safe FTS5 query: every word must appear, the last one as a prefix. */
 export function ftsQuery(text: string): string | null {
   const words = text

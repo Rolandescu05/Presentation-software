@@ -8,6 +8,7 @@ import {
   deleteTranslation,
   getBiblePrefs,
   getPassage,
+  getVerseCounts,
   listTranslations,
   reorderTranslations,
   saveTranslation,
@@ -125,6 +126,7 @@ export function registerBibleIpc(db: BibleDb, operator: () => BrowserWindow | nu
   ipcMain.handle(BIBLE_IPC.passage, (_e, ids: string[], reference: BibleReference) =>
     (Array.isArray(ids) ? ids : []).map((id) => getPassage(db, String(id), reference))
   )
+  ipcMain.handle(BIBLE_IPC.verseCounts, (_e, id: string, book: string) => getVerseCounts(db, String(id), String(book)))
   ipcMain.handle(BIBLE_IPC.search, (_e, id: string, text: string) => searchVerses(db, String(id), String(text)))
   ipcMain.handle(BIBLE_IPC.getPrefs, () => getBiblePrefs(db))
   ipcMain.handle(BIBLE_IPC.setPrefs, (event, prefs: BiblePrefs) =>

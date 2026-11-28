@@ -1,11 +1,13 @@
 import { create } from 'zustand'
 import { BOOKS_BY_OSIS, bookOrder } from '@shared/bible/books'
 import { BookIndex, formatReference, parseReference, referenceFromVerses, verseKey } from '@shared/bible/reference'
+import { MAX_RANGE_CHAPTERS } from '@shared/bible/range'
 import { buildScriptureSlides } from '@shared/bible/slides'
 import {
   defaultBiblePrefs,
   MAX_PARALLEL,
   type BiblePrefs,
+  type BibleReference,
   type ImportMeta,
   type ImportPreview,
   type SearchHit,
@@ -52,6 +54,10 @@ interface BibleState {
   toggleTranslation(id: string): Promise<void>
   setPrefs(patch: Partial<BiblePrefs>): Promise<void>
   go(input: string): Promise<boolean>
+  /** Opens the chapters a reference touches and selects its verses. */
+  openReference(reference: BibleReference): Promise<boolean>
+  /** Last verse of each chapter of a book in the main translation, cached. */
+  verseCounts(book: string): Promise<number[]>
   openChapter(book: string, chapter: number, select?: number[]): Promise<void>
   stepChapter(delta: 1 | -1): Promise<void>
   clickVerse(key: number, mode: 'single' | 'range' | 'toggle'): void
@@ -75,6 +81,8 @@ function buildIndex(translations: Translation[]): BookIndex {
 }
 
 let loading: Promise<void> | null = null
+/** Verse counts by translation id and book. Ids are never reused, so entries never go stale. */
+const verseCountCache = new Map<string, Promise<number[]>>()
 
 export const useBible = create<BibleState>((set, get) => ({
   loaded: false,
@@ -152,7 +160,10 @@ export const useBible = create<BibleState>((set, get) => ({
       set({ error: result.error })
       return false
     }
-    const { reference } = result
+    return get().openReference(result.reference)
+  },
+
+  async openReference(reference) {
     const first = reference.ranges[0]
     const last = reference.ranges[reference.ranges.length - 1]
     const shown = get().shown()
@@ -172,7 +183,7 @@ export const useBible = create<BibleState>((set, get) => ({
     }
     // Load every chapter the reference touches, then select its verses.
     const chapters: number[] = []
-    for (let c = first.startChapter; c <= Math.min(last.endChapter, book.chapters) && chapters.length < 10; c++) chapters.push(c)
+    for (let c = first.startChapter; c <= Math.min(last.endChapter, book.chapters) && chapters.length < MAX_RANGE_CHAPTERS; c++) chapters.push(c)
     const [passage] = await window.bible.passage([primary.id], reference)
     const keys = passage.verses.map((v) => verseKey(v.chapter, v.verse))
     if (keys.length === 0) {
@@ -182,6 +193,19 @@ export const useBible = create<BibleState>((set, get) => ({
     set({ error: '', search: null })
     await loadReader(reference.book, chapters, keys)
     return true
+  },
+
+  async verseCounts(book) {
+    const primary = get().shown()[0]
+    if (!primary) return []
+    const key = `${primary.id}:${book}`
+    let counts = verseCountCache.get(key)
+    if (!counts) {
+      counts = window.bible.verseCounts(primary.id, book)
+      verseCountCache.set(key, counts)
+      counts.catch(() => verseCountCache.delete(key))
+    }
+    return counts
   },
 
   async openChapter(book, chapter, select = []) {

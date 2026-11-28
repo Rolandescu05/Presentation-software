@@ -1,5 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import {
+  bookPick,
+  changePick,
+  pickFromKeys,
+  pickOptions,
+  pickToReference,
+  samePick,
+  type PickField,
+  type VersePick
+} from '@shared/bible/range'
 import { formatRanges, referenceFromVerses } from '@shared/bible/reference'
 import { MAX_PARALLEL, type Translation } from '@shared/bible/types'
 import { AudienceSlide } from '../components/AudienceSlide'
@@ -41,48 +51,171 @@ function TranslationList({ onEdit }: { onEdit(t: Translation): void }): ReactNod
   )
 }
 
+/** The book list. Picking a book opens its first chapter; the From/To pickers do the rest. */
 function BookNav(): ReactNode {
   const primary = useBible((s) => s.shown()[0])
   const reader = useBible((s) => s.reader)
   const openChapter = useBible((s) => s.openChapter)
-  const [open, setOpen] = useState<string | null>(null)
-  useEffect(() => {
-    if (reader) setOpen(reader.book)
-  }, [reader?.book])
   const groups = useMemo(() => bookGroups(primary), [primary])
+  const list = useRef<HTMLDivElement>(null)
+
+  // Keep the open book in view, for example after typing a reference.
+  useEffect(() => {
+    list.current?.querySelector('.tree-item.selected')?.scrollIntoView({ block: 'nearest' })
+  }, [reader?.book])
+
   if (!primary) return null
   return (
-    <div className="book-nav">
+    <div className="book-nav" ref={list}>
       {groups.map((g) => (
         <div key={g.label}>
           <div className="tree-folder">{g.label}</div>
           {g.books.map((b) => (
-            <div key={b.osis}>
-              <button
-                className={`tree-item ${reader?.book === b.osis ? 'selected' : ''}`}
-                onClick={() => (b.chapters === 1 ? void openChapter(b.osis, 1) : setOpen(open === b.osis ? null : b.osis))}
-                aria-expanded={b.chapters > 1 ? open === b.osis : undefined}
-              >
-                <span className="tree-title">{b.name}</span>
-                <span className="tree-lang">{b.chapters}</span>
-              </button>
-              {open === b.osis && b.chapters > 1 && (
-                <div className="chapter-grid">
-                  {Array.from({ length: b.chapters }, (_, i) => i + 1).map((c) => (
-                    <button
-                      key={c}
-                      className={reader?.book === b.osis && reader.chapters.includes(c) ? 'on' : ''}
-                      onClick={() => void openChapter(b.osis, c)}
-                    >
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <button
+              key={b.osis}
+              className={`tree-item ${reader?.book === b.osis ? 'selected' : ''}`}
+              onClick={() => void openChapter(b.osis, 1)}
+            >
+              <span className="tree-title">{b.name}</span>
+              <span className="tree-lang">{b.chapters}</span>
+            </button>
           ))}
         </div>
       ))}
+    </div>
+  )
+}
+
+function NumberSelect({
+  label,
+  value,
+  options,
+  onChange
+}: {
+  label: string
+  value: number
+  options: number[]
+  onChange(value: number): void
+}): ReactNode {
+  return (
+    <label className="range-field">
+      <span>{label}</span>
+      <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
+        {options.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/**
+ * OpenLP-style passage picker: a book, then From chapter and verse, then To
+ * chapter and verse. Every change selects the verses straight away, so long
+ * chapters such as Psalm 119 need two dropdowns, not a wall of buttons. It
+ * follows the reader, so typed references and clicked verses show up here too.
+ */
+function RangePicker(): ReactNode {
+  const primary = useBible((s) => s.shown()[0])
+  const reader = useBible((s) => s.reader)
+  const selection = useBible((s) => s.selection)
+  const verseCounts = useBible((s) => s.verseCounts)
+  const openReference = useBible((s) => s.openReference)
+  const bookName = useBible((s) => s.bookName)
+  const groups = useMemo(() => bookGroups(primary), [primary])
+  const [pick, setPick] = useState<VersePick | null>(null)
+  const [counts, setCounts] = useState<{ key: string; counts: number[] } | null>(null)
+
+  // Follow the reader: its selection, or the whole open chapter when nothing is selected.
+  useEffect(() => {
+    if (!reader) return
+    const fromSelection = pickFromKeys(reader.book, selection)
+    if (fromSelection) return setPick((p) => (samePick(p, fromSelection) ? p : fromSelection))
+    const chapter = reader.chapters[0]
+    const rows = reader.rows.filter((r) => r.chapter === chapter)
+    const whole = {
+      book: reader.book,
+      fromChapter: chapter,
+      fromVerse: rows[0]?.verse ?? 1,
+      toChapter: chapter,
+      toVerse: rows.at(-1)?.verse ?? 1
+    }
+    setPick((p) => (samePick(p, whole) ? p : whole))
+  }, [reader, selection])
+
+  const countKey = pick && primary ? `${primary.id}:${pick.book}` : ''
+  useEffect(() => {
+    if (!pick || !countKey) return
+    let live = true
+    void verseCounts(pick.book).then((c) => live && setCounts({ key: countKey, counts: c }))
+    return () => {
+      live = false
+    }
+  }, [countKey])
+
+  if (!primary || !pick) return null
+  const ready = counts?.key === countKey ? counts.counts : null
+  const options = ready ? pickOptions(pick, ready) : null
+
+  const apply = (next: VersePick): void => {
+    setPick(next)
+    void openReference(pickToReference(next))
+  }
+  const change = (field: PickField, value: number): void => {
+    if (ready) apply(changePick(pick, field, value, ready))
+  }
+  const changeBook = async (book: string): Promise<void> => {
+    apply(bookPick(book, await verseCounts(book)))
+  }
+
+  const label = formatRanges(pickToReference(pick).ranges, primary.language)
+  const isSelected = (() => {
+    const fromSel = reader ? pickFromKeys(reader.book, selection) : null
+    return samePick(fromSel, pick)
+  })()
+
+  return (
+    <div className="range-picker" aria-label="Choose verses">
+      <label className="range-field range-book">
+        <span>Book</span>
+        <select value={pick.book} onChange={(e) => void changeBook(e.target.value)}>
+          {groups.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.books.map((b) => (
+                <option key={b.osis} value={b.osis}>
+                  {b.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      {options ? (
+        <>
+          <div className="range-row">
+            <span className="range-label">From</span>
+            <NumberSelect label="Chapter" value={pick.fromChapter} options={options.fromChapters} onChange={(v) => change('fromChapter', v)} />
+            <NumberSelect label="Verse" value={pick.fromVerse} options={options.fromVerses} onChange={(v) => change('fromVerse', v)} />
+          </div>
+          <div className="range-row">
+            <span className="range-label">To</span>
+            <NumberSelect label="Chapter" value={pick.toChapter} options={options.toChapters} onChange={(v) => change('toChapter', v)} />
+            <NumberSelect label="Verse" value={pick.toVerse} options={options.toVerses} onChange={(v) => change('toVerse', v)} />
+          </div>
+          <div className="range-foot">
+            <span className="range-summary">
+              {bookName(primary, pick.book)} {label}
+            </span>
+            <button className="secondary small" onClick={() => apply(pick)} disabled={isSelected} title="Select these verses">
+              {isSelected ? 'Selected' : 'Select'}
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="panel-note">Loading chapters…</p>
+      )}
     </div>
   )
 }
@@ -484,6 +617,7 @@ export function BibleWorkspace(): ReactNode {
           <p className="panel-note">No translations yet.</p>
         )}
         {importError && <p className="panel-note error">{importError}</p>}
+        <RangePicker />
         <BookNav />
       </section>
 
