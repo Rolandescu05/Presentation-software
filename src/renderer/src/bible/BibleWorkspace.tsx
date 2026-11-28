@@ -52,41 +52,6 @@ function TranslationList({ onEdit }: { onEdit(t: Translation): void }): ReactNod
   )
 }
 
-/** The book list. Picking a book opens its first chapter; the From/To pickers do the rest. */
-function BookNav(): ReactNode {
-  const primary = useBible((s) => s.shown()[0])
-  const reader = useBible((s) => s.reader)
-  const openChapter = useBible((s) => s.openChapter)
-  const groups = useMemo(() => bookGroups(primary), [primary])
-  const list = useRef<HTMLDivElement>(null)
-
-  // Keep the open book in view, for example after typing a reference.
-  useEffect(() => {
-    list.current?.querySelector('.tree-item.selected')?.scrollIntoView({ block: 'nearest' })
-  }, [reader?.book])
-
-  if (!primary) return null
-  return (
-    <div className="book-nav" ref={list}>
-      {groups.map((g) => (
-        <div key={g.label}>
-          <div className="tree-folder">{g.label}</div>
-          {g.books.map((b) => (
-            <button
-              key={b.osis}
-              className={`tree-item ${reader?.book === b.osis ? 'selected' : ''}`}
-              onClick={() => void openChapter(b.osis, 1)}
-            >
-              <span className="tree-title">{b.name}</span>
-              <span className="tree-lang">{b.chapters}</span>
-            </button>
-          ))}
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function NumberSelect({
   label,
   value,
@@ -167,6 +132,11 @@ function RangePicker(): ReactNode {
   const change = (field: PickField, value: number): void => {
     if (ready) apply(changePick(pick, field, value, ready))
   }
+  // Selects the picked verses if they are not already, then keeps them in the service.
+  const addToService = async (): Promise<void> => {
+    if (!isSelected && !(await openReference(pickToReference(pick)))) return
+    addSelectionToService()
+  }
   const changeBook = async (book: string): Promise<void> => {
     apply(bookPick(book, await verseCounts(book)))
   }
@@ -209,10 +179,10 @@ function RangePicker(): ReactNode {
             <span className="range-summary">
               {bookName(primary, pick.book)} {label}
             </span>
-            <button className="secondary small" onClick={() => apply(pick)} disabled={isSelected} title="Select these verses">
-              {isSelected ? 'Selected' : 'Select'}
-            </button>
           </div>
+          <button className="primary range-add" onClick={() => void addToService()} title="Add this passage to the service">
+            Add to service
+          </button>
         </>
       ) : (
         <p className="panel-note">Loading chapters…</p>
@@ -624,7 +594,6 @@ export function BibleWorkspace(): ReactNode {
         )}
         {importError && <p className="panel-note error">{importError}</p>}
         <RangePicker />
-        <BookNav />
       </section>
 
       <section className="bible-main" aria-label="Passage">
