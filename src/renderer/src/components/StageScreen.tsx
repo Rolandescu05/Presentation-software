@@ -42,7 +42,14 @@ export function StageScreen({ live }: { live: LiveState }): ReactNode {
       </header>
 
       <div className="stage-current" ref={ref} style={{ borderColor: colour }}>
-        {slide?.lines.map((line, i) => <ChordLine key={i} line={line} />)}
+        {slide?.scripture
+          ? // Bible text has no chords, and square brackets in it are not chord marks.
+            slide.lines.map((line, i) => (
+              <div key={i} className="stage-scripture">
+                {line}
+              </div>
+            ))
+          : slide?.lines.map((line, i) => <ChordLine key={i} line={line} />)}
       </div>
 
       {live.stageMessage && <div className="stage-message">{live.stageMessage}</div>}

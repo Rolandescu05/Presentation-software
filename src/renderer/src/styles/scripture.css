@@ -1,0 +1,100 @@
+/* Bible slides on the 1920x1080 canvas. Sizes inside .scr are in em, so the fit-to-box search scales everything together. */
+
+.scr {
+  position: absolute;
+  left: 130px;
+  right: 130px;
+  top: 96px;
+  bottom: 96px;
+  display: grid;
+  gap: 0.9em 96px;
+  overflow: hidden;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.55);
+  font-kerning: normal;
+}
+
+.scr-single {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  text-align: center;
+}
+
+.scr-columns {
+  grid-template-columns: repeat(var(--scr-cols), minmax(0, 1fr));
+  /* Columns start level, so the references line up; the row as a whole is centred. */
+  align-items: start;
+  align-content: safe center;
+}
+
+.scr-stacked {
+  grid-template-rows: repeat(var(--scr-cols), auto);
+  align-content: safe center;
+  text-align: center;
+}
+
+.scr-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+
+.scr-columns .scr-col + .scr-col {
+  border-left: 2px solid rgba(255, 255, 255, 0.14);
+  padding-left: 48px;
+  margin-left: -48px;
+}
+
+.scr-stacked .scr-col + .scr-col {
+  border-top: 2px solid rgba(255, 255, 255, 0.14);
+  padding-top: 0.8em;
+}
+
+.scr-ref {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scr-single .scr-ref,
+.scr-stacked .scr-ref {
+  justify-content: center;
+}
+
+.scr-abbrev {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.scr-text {
+  font-weight: 500;
+  line-height: 1.34;
+  text-wrap: pretty;
+  hyphens: manual;
+  overflow-wrap: break-word;
+}
+
+.scr-num {
+  font-size: 0.5em;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.55);
+  vertical-align: 0.9em;
+  line-height: 0;
+  margin-right: 0.22em;
+}
+
+/* Stage output: the first translation's verses as plain, wrapping text. */
+.stage-scripture {
+  white-space: normal;
+  line-height: 1.25;
+  margin-bottom: 0.3em;
+}

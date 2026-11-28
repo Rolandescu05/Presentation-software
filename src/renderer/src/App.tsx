@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { BibleWorkspace } from './bible/BibleWorkspace'
 import { ModeRail } from './components/ModeRail'
 import { TopBar } from './components/TopBar'
 import { useApp } from './store'
@@ -22,7 +23,8 @@ export function App(): ReactNode {
       <main className="workspace">
         {mode === 'present' && <Present />}
         {mode === 'settings' && <Screens />}
-        {(mode === 'songs' || mode === 'bible' || mode === 'slides') && <ComingSoon mode={mode} />}
+        {mode === 'bible' && <BibleWorkspace />}
+        {(mode === 'songs' || mode === 'slides') && <ComingSoon mode={mode} />}
       </main>
     </div>
   )

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { stripChords } from '@shared/chordpro'
 import type { LiveState, Slide } from '@shared/types'
+import { ScriptureSlide } from './ScriptureSlide'
 import { defaultTheme, type SlideTheme } from './slide-theme'
 import { useFitText } from './useFitText'
 
@@ -41,7 +42,8 @@ interface AudienceSlideProps {
 export function AudienceSlide({ slide, theme = defaultTheme, background = true }: AudienceSlideProps): ReactNode {
   return (
     <div className="aud" style={background ? { background: theme.background } : undefined}>
-      {slide && <SlideText slide={slide} theme={theme} />}
+      {slide?.scripture && <ScriptureSlide content={slide.scripture} slideId={slide.id} theme={theme} />}
+      {slide && !slide.scripture && <SlideText slide={slide} theme={theme} />}
       {slide?.footer && (
         <div className="aud-footer" style={{ color: theme.footerColour }}>
           {slide.footer}

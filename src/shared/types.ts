@@ -1,3 +1,5 @@
+import type { ScriptureContent } from './bible/types'
+
 /** Kinds of song sections. Each has its own colour (see sections.ts). */
 export type SectionType =
   | 'intro'
@@ -65,6 +67,8 @@ export interface Slide {
   lines: string[]
   /** Small line at the bottom of the audience screen (title, copyright). */
   footer: string
+  /** Set on Bible slides: verses from one or more translations, drawn by the scripture layout. */
+  scripture?: ScriptureContent
 }
 
 export type OutputRole = 'audience' | 'stage'

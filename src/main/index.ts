@@ -4,6 +4,8 @@ import { APP_NAME } from '@shared/app-info'
 import { IPC, type AppInfo } from '@shared/ipc'
 import type { LivePatch, OutputConfig } from '@shared/types'
 import { getLibrary, getSetting, getSong, openDatabase, setSetting, type Db } from './db/database'
+import { openBibleDatabase, type BibleDb } from './bible/database'
+import { registerBibleIpc } from './bible/ipc'
 import { listDisplays } from './displays'
 import { LiveStore } from './live'
 import { defaultOutputConfig, OutputManager } from './outputs'
@@ -14,6 +16,7 @@ if (process.platform === 'win32') app.setAppUserModelId('app.vespers.desktop')
 
 let operator: BrowserWindow | null = null
 let db: Db
+let bibleDb: BibleDb
 let outputs: OutputManager
 const live = new LiveStore()
 
@@ -114,6 +117,8 @@ if (!app.requestSingleInstanceLock()) {
     const saved = getSetting<OutputConfig | null>(db, 'outputs', null)
     outputs = new OutputManager(saved ?? defaultOutputConfig(), () => operator, notifyDisplays)
     registerIpc()
+    bibleDb = openBibleDatabase(join(app.getPath('userData'), 'bibles.sqlite'))
+    registerBibleIpc(bibleDb, () => operator)
     broadcastLive()
     operator = createOperatorWindow()
     operator.once('ready-to-show', () => outputs.apply())
@@ -121,5 +126,8 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => db?.close())
+  app.on('will-quit', () => {
+    db?.close()
+    bibleDb?.close()
+  })
 }
