@@ -4,7 +4,7 @@ import { buildTextSlides } from '@shared/slides'
 import type { LibrarySong } from '@shared/types'
 import { agoText } from '@shared/usage'
 import { openMenuAt, type MenuItem } from '../components/ContextMenu'
-import { promptDialog } from '../components/Dialogs'
+import { promptDialog, toast } from '../components/Dialogs'
 import { Icon } from '../components/Icon'
 import { headingItem, songItem, textItem, useService } from '../serviceStore'
 import { useApp } from '../store'
@@ -126,6 +126,10 @@ export function ServicePanel(): ReactNode {
   const service = useService((s) => s.service)
   const status = useService((s) => s.status)
   const list = useService((s) => s.list)
+  const past = useService((s) => s.past)
+  const future = useService((s) => s.future)
+  const canUndo = past.length > 0
+  const canRedo = future.length > 0
   const store = useService.getState()
   const library = useApp((s) => s.library)
   const activeId = useApp((s) => s.selected?.serviceItemId)
@@ -216,6 +220,11 @@ export function ServicePanel(): ReactNode {
     { label: 'Delete this service…', danger: true, onSelect: () => void store.removeService() }
   ]
 
+  const removeItem = (item: ServiceItem): void => {
+    store.remove(item.id)
+    toast(`Removed “${item.title}”. Ctrl+Z brings it back.`)
+  }
+
   const renameService = async (): Promise<void> => {
     const name = await promptDialog({ title: 'Rename service', label: 'Name', value: service.name, confirmLabel: 'Rename' })
     if (name) store.setInfo({ name })
@@ -272,13 +281,13 @@ export function ServicePanel(): ReactNode {
       { label: 'Move down', hint: 'Alt+↓', disabled: index === items.length - 1, onSelect: () => store.move(index, index + 2) },
       { label: 'Duplicate', onSelect: () => store.add([{ ...item, id: crypto.randomUUID() }], index + 1) },
       'divider',
-      { label: 'Remove from service', hint: 'Del', danger: true, onSelect: () => store.remove(item.id) }
+      { label: 'Remove from service', hint: 'Del', danger: true, onSelect: () => removeItem(item) }
     )
     openMenuAt(at, menu)
   }
 
   const onRowKey = (e: KeyboardEvent, item: ServiceItem, index: number): void => {
-    if (e.key === 'Delete' || e.key === 'Backspace') store.remove(item.id)
+    if (e.key === 'Delete' || e.key === 'Backspace') removeItem(item)
     else if (e.altKey && e.key === 'ArrowUp' && index > 0) store.move(index, index - 1)
     else if (e.altKey && e.key === 'ArrowDown' && index < items.length - 1) store.move(index, index + 2)
     else if (e.key === 'Enter' && item.kind !== 'heading') void store.goLive(item.id)
@@ -331,6 +340,24 @@ export function ServicePanel(): ReactNode {
       <div className="panel-head service-head">
         <h2>Service</h2>
         <div className="service-actions">
+          <button
+            className="icon-button"
+            title={canUndo ? `Undo: ${past[past.length - 1].label} (Ctrl+Z)` : 'Nothing to undo'}
+            aria-label="Undo"
+            disabled={!canUndo}
+            onClick={() => store.undo()}
+          >
+            ↶
+          </button>
+          <button
+            className="icon-button"
+            title={canRedo ? `Redo: ${future[future.length - 1].label} (Ctrl+Y)` : 'Nothing to redo'}
+            aria-label="Redo"
+            disabled={!canRedo}
+            onClick={() => store.redo()}
+          >
+            ↷
+          </button>
           <button
             className="icon-button"
             title="Add custom slides or a heading"

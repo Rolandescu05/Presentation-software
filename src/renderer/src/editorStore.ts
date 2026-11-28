@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { defaultSongStyle, type SectionType, type Song, type SongSection } from '@shared/types'
 import { confirmDialog, toast } from './components/Dialogs'
 import { useApp, type EditorTab } from './store'
+import { markUndoScope } from './undoScope'
 
 export const newId = (): string => crypto.randomUUID()
 
@@ -77,6 +78,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   lastEditAt: 0,
 
   load(song, isNew = false) {
+    if (song) markUndoScope('editor')
     set({
       original: isNew ? null : song,
       draft: song,
@@ -95,6 +97,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     const now = Date.now()
     const merge = key !== '' && key === lastEditKey && now - lastEditAt < 1500
     const next = withArrangement(change(draft))
+    markUndoScope('editor')
     set({
       draft: next,
       dirty: true,
@@ -109,6 +112,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     const { undoStack, draft, redoStack } = get()
     const previous = undoStack[undoStack.length - 1]
     if (!previous || !draft) return
+    markUndoScope('editor')
     set({ draft: previous, undoStack: undoStack.slice(0, -1), redoStack: [...redoStack, draft], dirty: true, lastEditKey: '' })
   },
 
@@ -116,6 +120,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     const { undoStack, draft, redoStack } = get()
     const next = redoStack[redoStack.length - 1]
     if (!next || !draft) return
+    markUndoScope('editor')
     set({ draft: next, redoStack: redoStack.slice(0, -1), undoStack: [...undoStack, draft], dirty: true, lastEditKey: '' })
   },
 

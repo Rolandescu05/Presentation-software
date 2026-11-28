@@ -13,14 +13,24 @@ import { buildSongSlides, buildTextSlides } from '@shared/slides'
 import type { Slide, Song } from '@shared/types'
 import { confirmDialog, toast } from './components/Dialogs'
 import { setServiceNeighbour, useApp, type Item } from './store'
+import { markUndoScope } from './undoScope'
 
 type SaveStatus = 'saved' | 'saving' | 'error'
+
+/** One step of undo history: the service as it was, and what the step did. */
+interface Step {
+  service: Service
+  label: string
+}
 
 interface ServiceState {
   service: Service | null
   /** Saved services, newest first, for the Open menu. */
   list: ServiceSummary[]
   status: SaveStatus
+  /** Undo history for the open service; cleared when another service is opened. */
+  past: Step[]
+  future: Step[]
 
   load(): Promise<void>
   refreshList(): Promise<void>
@@ -43,6 +53,8 @@ interface ServiceState {
   showNeighbour(delta: 1 | -1): Promise<void>
   /** Write any pending change now. */
   flush(): Promise<void>
+  undo(): void
+  redo(): void
 }
 
 const newId = (): string => crypto.randomUUID()
@@ -112,23 +124,58 @@ async function resolve(entry: ServiceItem): Promise<Resolved | null> {
   }
 }
 
+const MAX_UNDO = 100
+/** Edits with the same key within this time (typing a name) are one undo step. */
+const MERGE_MS = 1500
+
 let loadOnce: Promise<void> | null = null
+let lastKey = ''
+let lastAt = 0
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 let saving: Promise<void> = Promise.resolve()
 
 export const useService = create<ServiceState>((set, get) => {
-  /** Change the open service and save it shortly after, so a burst of edits is one write. */
-  const change = (fn: (s: Service) => Service): void => {
-    const current = get().service
-    if (!current) return
-    set({ service: fn(current), status: 'saving' })
+  /** Write the open service shortly after a change, so a burst of edits is one write. */
+  const scheduleSave = (): void => {
+    set({ status: 'saving' })
     clearTimeout(saveTimer)
     saveTimer = setTimeout(() => void get().flush(), 400)
   }
 
+  /**
+   * Change the open service, remember the old one for undo, and save. Changes
+   * with the same key in quick succession merge into one undo step.
+   */
+  const change = (fn: (s: Service) => Service, label: string, key = ''): void => {
+    const current = get().service
+    if (!current) return
+    const next = fn(current)
+    const now = Date.now()
+    const merge = key !== '' && key === lastKey && now - lastAt < MERGE_MS && get().past.length > 0
+    lastKey = key
+    lastAt = now
+    markUndoScope('service')
+    set({
+      service: next,
+      past: merge ? get().past : [...get().past.slice(-(MAX_UNDO - 1)), { service: current, label }],
+      future: []
+    })
+    scheduleSave()
+  }
+
+  /** Put the grid in step after undo or redo changed the item on it. */
+  const refreshShown = (): void => {
+    const app = useApp.getState()
+    const id = app.selected?.serviceItemId
+    const entry = id ? get().service?.items.find((i) => i.id === id) : undefined
+    if (id && !entry && app.selected) useApp.setState({ selected: { ...app.selected, serviceItemId: undefined } })
+    if (entry && entry.kind !== 'song') void resolve(entry).then((r) => r && app.showItem(r.item))
+  }
+
   const switchTo = async (service: Service): Promise<void> => {
     await get().flush()
-    set({ service, status: 'saved' })
+    lastKey = ''
+    set({ service, status: 'saved', past: [], future: [] })
     await window.api.setCurrentServiceId(service.id)
     await get().refreshList()
   }
@@ -137,6 +184,8 @@ export const useService = create<ServiceState>((set, get) => {
     service: null,
     list: [],
     status: 'saved',
+    past: [],
+    future: [],
 
     load() {
       // React runs effects twice in development; load (and maybe create) only once.
@@ -167,24 +216,31 @@ export const useService = create<ServiceState>((set, get) => {
 
     add(items, index = null) {
       if (items.length === 0) return
-      change((s) => ({ ...s, items: insertItems(s.items, index, items) }))
+      change(
+        (s) => ({ ...s, items: insertItems(s.items, index, items) }),
+        items.length === 1 ? `Add “${items[0].title}”` : `Add ${items.length} items`
+      )
     },
 
     move(from, to) {
-      change((s) => ({ ...s, items: moveItem(s.items, from, to) }))
+      const title = get().service?.items[from]?.title ?? 'item'
+      change((s) => ({ ...s, items: moveItem(s.items, from, to) }), `Move “${title}”`)
     },
 
     remove(id) {
-      change((s) => ({ ...s, items: s.items.filter((i) => i.id !== id) }))
+      const title = get().service?.items.find((i) => i.id === id)?.title ?? 'item'
+      change((s) => ({ ...s, items: s.items.filter((i) => i.id !== id) }), `Remove “${title}”`)
       const app = useApp.getState()
       if (app.selected?.serviceItemId === id) useApp.setState({ selected: { ...app.selected, serviceItemId: undefined } })
     },
 
     update(id, patch) {
+      const title = get().service?.items.find((i) => i.id === id)?.title ?? 'item'
+      const what = 'note' in patch ? 'note of' : 'arrangementId' in patch ? 'arrangement of' : ''
       change((s) => ({
         ...s,
         items: s.items.map((i) => (i.id === id ? ({ ...i, ...patch, id, kind: i.kind } as ServiceItem) : i))
-      }))
+      }), `Change ${what ? `${what} ` : ''}“${title}”`)
       // Keep the grid in step when the item on it changes.
       const entry = get().service?.items.find((i) => i.id === id)
       const app = useApp.getState()
@@ -194,7 +250,7 @@ export const useService = create<ServiceState>((set, get) => {
     },
 
     setInfo(info) {
-      change((s) => ({ ...s, ...info }))
+      change((s) => ({ ...s, ...info }), info.date !== undefined && info.name === undefined ? 'Change the date' : 'Rename the service', 'info')
     },
 
     async create() {
@@ -277,6 +333,28 @@ export const useService = create<ServiceState>((set, get) => {
       const index = current ? items.findIndex((i) => i.id === current) : -1
       const next = neighbourWithSlides(items, index === -1 && delta === -1 ? items.length : index, delta)
       if (next !== null) await get().show(items[next].id)
+    },
+
+    undo() {
+      const { past, future, service } = get()
+      const step = past[past.length - 1]
+      if (!step || !service) return
+      lastKey = ''
+      set({ service: step.service, past: past.slice(0, -1), future: [...future, { service, label: step.label }] })
+      scheduleSave()
+      refreshShown()
+      toast(`Undone: ${step.label}`)
+    },
+
+    redo() {
+      const { past, future, service } = get()
+      const step = future[future.length - 1]
+      if (!step || !service) return
+      lastKey = ''
+      set({ service: step.service, future: future.slice(0, -1), past: [...past, { service, label: step.label }] })
+      scheduleSave()
+      refreshShown()
+      toast(`Redone: ${step.label}`)
     },
 
     async flush() {

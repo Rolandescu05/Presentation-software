@@ -6,6 +6,7 @@ import { toast } from '../../components/Dialogs'
 import { blankSong, useEditor } from '../../editorStore'
 import { songMenu } from '../../songActions'
 import { useApp, type EditorTab } from '../../store'
+import { undoScopeFor } from '../../undoScope'
 import { LibraryPanel } from '../LibraryPanel'
 import { AppearanceTab } from './AppearanceTab'
 import { ArrangementTab } from './ArrangementTab'
@@ -66,6 +67,8 @@ function EditorKeys(): null {
       if (!(e.ctrlKey || e.metaKey)) return
       const editor = useEditor.getState()
       const key = e.key.toLowerCase()
+      // The service panel handles its own undo (see useShortcuts).
+      if ((key === 'z' || key === 'y') && undoScopeFor(e.target, true) === 'service') return
       if (key === 's') {
         e.preventDefault()
         void editor.save()
