@@ -85,6 +85,7 @@ To open the project in VS Code, run `code .` in the project folder, or right-cli
 | `'git' is not recognized` or `'npm' is not recognized` | Restart the computer after installing, then open a new terminal. |
 | In PowerShell: `npm.ps1 cannot be loaded because running scripts is disabled` | Use Command Prompt instead, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once in PowerShell and answer `Y`. |
 | `npm install` fails with network errors | Check the internet connection and run `npm install` again. |
+| `npm run dev` says `Error: Electron uninstall` | The Electron program itself was not downloaded. Get the latest code (`git pull`), then run `npm install` again, which now downloads it. You can also download it directly with `npx install-electron`. |
 | The app opens but outputs stay "Off" | See [Connecting the TVs](#connecting-the-tvs). |
 
 ---
