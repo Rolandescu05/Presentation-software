@@ -1,5 +1,8 @@
 import { useEffect } from 'react'
+import { useMenu } from './components/ContextMenu'
 import { useApp } from './store'
+
+const useMenuOpen = (): boolean => useMenu.getState().open !== null
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null
@@ -16,7 +19,19 @@ export function useShortcuts(): void {
         ;(e.target as HTMLElement).blur()
         return
       }
+      if (useMenuOpen()) return
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !isTyping(e.target)) {
+        const key = e.key.toLowerCase()
+        if (key === 'n') app.openEditor(null, 'lyrics')
+        else if (key === 'i') app.openImport()
+        else return
+        e.preventDefault()
+        return
+      }
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+      // Stepping through slides only in Present, so arrow keys stay free in the editor.
+      const presenting = app.mode === 'present'
+      if (!presenting && ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'ArrowLeft', 'ArrowUp', 'PageUp', 'Enter'].includes(e.key)) return
       switch (e.key) {
         case 'ArrowRight':
         case 'ArrowDown':

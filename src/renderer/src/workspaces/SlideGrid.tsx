@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { sectionColour } from '@shared/sections'
 import { AudienceSlide } from '../components/AudienceSlide'
+import { openMenuAt } from '../components/ContextMenu'
 import { Scaled } from '../components/Scaled'
 import { useApp } from '../store'
 
@@ -12,6 +13,9 @@ export function SlideGrid(): ReactNode {
   const liveIndex = useApp((s) => s.liveIndex)
   const preview = useApp((s) => s.preview)
   const goLive = useApp((s) => s.goLive)
+  const arrangementId = useApp((s) => s.arrangementId)
+  const setArrangement = useApp((s) => s.setArrangement)
+  const openEditor = useApp((s) => s.openEditor)
 
   if (!selected) {
     return (
@@ -35,8 +39,27 @@ export function SlideGrid(): ReactNode {
             </p>
           )}
         </div>
-        <p className="grid-hint">Click to preview. Double-click or Enter to go live. Arrow keys step through live.</p>
+        <div className="grid-tools">
+          {song && song.id === selected.id && song.arrangements.length > 1 && (
+            <label className="inline-field">
+              <span>Arrangement</span>
+              <select value={arrangementId ?? song.arrangements[0].id} onChange={(e) => setArrangement(e.target.value)}>
+                {song.arrangements.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {song && song.id === selected.id && (
+            <button className="secondary" onClick={() => openEditor(song.id, 'lyrics')} title="Open this song in the editor">
+              Edit song
+            </button>
+          )}
+        </div>
       </div>
+      <p className="grid-hint">Click to preview. Double-click or Enter to go live. Arrow keys step through live.</p>
       <ol className="slide-grid">
         {selected.slides.map((slide, i) => {
           const live = isLiveItem && liveIndex === i
@@ -47,6 +70,18 @@ export function SlideGrid(): ReactNode {
                 className={`thumb ${live ? 'live' : ''} ${previewing ? 'preview' : ''}`}
                 onClick={() => preview(i)}
                 onDoubleClick={() => goLive(i)}
+                onContextMenu={(e) => {
+                  if (!song || song.id !== selected.id) return
+                  e.preventDefault()
+                  openMenuAt(e, [
+                    { label: 'Go live', hint: 'Double-click', onSelect: () => goLive(i) },
+                    'divider',
+                    { label: 'Edit lyrics…', onSelect: () => openEditor(song.id, 'lyrics') },
+                    { label: 'Edit chords…', onSelect: () => openEditor(song.id, 'chords') },
+                    { label: 'Arrangements…', onSelect: () => openEditor(song.id, 'arrangement') },
+                    { label: 'Font size and background…', onSelect: () => openEditor(song.id, 'appearance') }
+                  ])
+                }}
                 aria-label={`Slide ${i + 1}, ${slide.label}${live ? ', live' : ''}`}
               >
                 <Scaled className="thumb-canvas">

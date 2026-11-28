@@ -56,5 +56,10 @@ export const migrations: string[] = [
   CREATE INDEX idx_songs_folder ON songs(folder_id);
   CREATE INDEX idx_sections_song ON song_sections(song_id, sort_order);
   CREATE INDEX idx_arrangements_song ON arrangements(song_id);
+  `,
+  // 2: per-song look (font size, background) and an order for several arrangements.
+  `
+  ALTER TABLE songs ADD COLUMN style TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE arrangements ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;
   `
 ]

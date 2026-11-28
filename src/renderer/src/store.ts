@@ -9,10 +9,13 @@ import {
   type OutputConfig,
   type OutputStatus,
   type Slide,
-  type Song
+  type Song,
+  type SongStyle
 } from '@shared/types'
 
 export type Mode = 'present' | 'songs' | 'bible' | 'slides' | 'settings'
+
+export type EditorTab = 'lyrics' | 'chords' | 'arrangement' | 'appearance' | 'details'
 
 /** The item whose slides are on the grid or on the outputs. */
 interface Item {
@@ -35,8 +38,25 @@ interface State {
   displays: DisplayInfo[]
   outputConfig: OutputConfig | null
   outputStatus: OutputStatus[]
+  /** Arrangement used for the song on the grid; null means its default. */
+  arrangementId: string | null
+  /** A request for the Songs workspace to open a song (nonce makes repeats count). */
+  editorRequest: { songId: string | null; folderId: string | null; tab: EditorTab; nonce: number } | null
+  /** Import dialog: open with the folder to import into, and files dropped on the library. */
+  importRequest: { folderId: string | null; files: File[]; paste: boolean } | null
+  /** "Copy look" from the song menu. */
+  copiedStyle: SongStyle | null
 
   setMode(mode: Mode): void
+  refreshLibrary(): Promise<void>
+  openEditor(songId: string | null, tab?: EditorTab, folderId?: string | null): void
+  openImport(options?: { folderId?: string | null; files?: File[]; paste?: boolean }): void
+  closeImport(): void
+  setArrangement(id: string | null): void
+  /** After a save: refresh the library and any slides built from this song. */
+  songSaved(song: Song): Promise<void>
+  songDeleted(id: string): Promise<void>
+  copyStyle(style: SongStyle): void
   init(): Promise<void>
   selectSong(id: string): Promise<void>
   preview(index: number): void
@@ -64,8 +84,54 @@ export const useApp = create<State>((set, get) => ({
   displays: [],
   outputConfig: null,
   outputStatus: [],
+  arrangementId: null,
+  editorRequest: null,
+  importRequest: null,
+  copiedStyle: null,
 
   setMode: (mode) => set({ mode }),
+
+  async refreshLibrary() {
+    set({ library: await window.api.getLibrary() })
+  },
+
+  openEditor(songId, tab = 'lyrics', folderId = null) {
+    set({ mode: 'songs', editorRequest: { songId, folderId, tab, nonce: Date.now() } })
+  },
+
+  openImport(options = {}) {
+    set({ importRequest: { folderId: options.folderId ?? null, files: options.files ?? [], paste: options.paste ?? false } })
+  },
+
+  closeImport: () => set({ importRequest: null }),
+
+  setArrangement(id) {
+    const { song } = get()
+    set({ arrangementId: id })
+    if (song) set({ selected: { id: song.id, title: song.title, slides: buildSongSlides(song, { arrangementId: id }) }, previewIndex: null })
+  },
+
+  async songSaved(song) {
+    await get().refreshLibrary()
+    const { selected, liveItem, arrangementId } = get()
+    if (selected?.id === song.id) {
+      const keep = song.arrangements.some((a) => a.id === arrangementId) ? arrangementId : null
+      set({
+        song,
+        arrangementId: keep,
+        selected: { id: song.id, title: song.title, slides: buildSongSlides(song, { arrangementId: keep }) }
+      })
+    }
+    // The live song keeps its place; the next step uses the new slides.
+    if (liveItem?.id === song.id) set({ liveItem: { id: song.id, title: song.title, slides: buildSongSlides(song) } })
+  },
+
+  async songDeleted(id) {
+    await get().refreshLibrary()
+    if (get().selected?.id === id) set({ song: null, selected: null, previewIndex: null })
+  },
+
+  copyStyle: (style) => set({ copiedStyle: style }),
 
   async init() {
     // React StrictMode runs effects twice in development; listen only once.
@@ -91,7 +157,12 @@ export const useApp = create<State>((set, get) => ({
   async selectSong(id) {
     const song = await window.api.getSong(id)
     if (!song) return
-    set({ song, selected: { id: song.id, title: song.title, slides: buildSongSlides(song) }, previewIndex: null })
+    set({
+      song,
+      arrangementId: null,
+      selected: { id: song.id, title: song.title, slides: buildSongSlides(song) },
+      previewIndex: null
+    })
   },
 
   preview: (index) => set({ previewIndex: index }),

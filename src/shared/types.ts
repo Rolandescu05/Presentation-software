@@ -16,8 +16,44 @@ export interface SongSection {
   type: SectionType
   /** Verse number, if any (Verse 1, Verse 2). */
   number: number | null
+  /** Custom name shown instead of "Verse 1", e.g. "Chorus (quiet)". Empty means automatic. */
+  label: string
   /** Lyrics in ChordPro style: "[G]Amazing [C]grace". Blank lines split slides. */
   body: string
+}
+
+/** A named order of sections, e.g. "Sunday" or "Short". */
+export interface Arrangement {
+  id: string
+  name: string
+  /** Section ids in the order they are sung; a section may repeat. */
+  order: string[]
+}
+
+/** Background behind a song's slides. */
+export type SongBackground =
+  | { kind: 'colour'; colour: string }
+  | { kind: 'gradient'; from: string; to: string }
+  /** An image copied into the library's media folder. dim is 0..0.8, a black veil for legibility. */
+  | { kind: 'image'; file: string; dim: number }
+
+/** How a song looks on the audience screen. null means "use the default theme". */
+export interface SongStyle {
+  /** Largest text size on the 1920x1080 canvas. Text still shrinks to fit. */
+  fontSize: number | null
+  /** Most lines on one slide before a section is split. */
+  linesPerSlide: number | null
+  textColour: string | null
+  uppercase: boolean
+  background: SongBackground | null
+}
+
+export const defaultSongStyle: SongStyle = {
+  fontSize: null,
+  linesPerSlide: null,
+  textColour: null,
+  uppercase: false,
+  background: null
 }
 
 export interface Song {
@@ -30,9 +66,15 @@ export interface Song {
   defaultKey: string
   /** ISO 639-1 code: hu, ro, en ... */
   language: string
+  /** Beats per minute, for the band. */
+  tempo: number | null
+  tags: string[]
+  style: SongStyle
   sections: SongSection[]
-  /** Section ids in the order they are sung. Empty means "as written". */
+  /** Section ids in the order they are sung (the default arrangement). Empty means "as written". */
   arrangement: string[]
+  /** Every saved arrangement. The first one is the default. */
+  arrangements: Arrangement[]
 }
 
 export interface Folder {
@@ -46,7 +88,10 @@ export interface LibrarySong {
   id: string
   folderId: string | null
   title: string
+  authors: string
   language: string
+  /** Title, authors and lyrics without chords or accents, for search. */
+  search: string
 }
 
 export interface Library {
@@ -65,6 +110,17 @@ export interface Slide {
   lines: string[]
   /** Small line at the bottom of the audience screen (title, copyright). */
   footer: string
+  /** The song's own look, when it differs from the default theme. */
+  style?: SlideStyle
+}
+
+/** Resolved look of one slide, ready for CSS. */
+export interface SlideStyle {
+  fontSize?: number
+  textColour?: string
+  uppercase?: boolean
+  /** A CSS background value. */
+  background?: string
 }
 
 export type OutputRole = 'audience' | 'stage'
