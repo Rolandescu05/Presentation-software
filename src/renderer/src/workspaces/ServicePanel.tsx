@@ -149,7 +149,7 @@ export function ServicePanel(): ReactNode {
           title="Show the service"
           aria-label="Show the service"
         >
-          <span className="service-expand-arrow">›</span>
+          <span className="service-expand-arrow">‹</span>
           <span className="service-expand-label">
             Service{service ? ` · ${service.items.filter((i) => i.kind !== 'heading').length}` : ''}
           </span>
@@ -328,14 +328,6 @@ export function ServicePanel(): ReactNode {
         <div className="service-actions">
           <button
             className="icon-button"
-            title="Hide the service panel"
-            aria-label="Hide the service panel"
-            onClick={() => setCollapsed(true)}
-          >
-            ‹
-          </button>
-          <button
-            className="icon-button"
             title="Add custom slides or a heading"
             aria-label="Add to service"
             onClick={(e) => {
@@ -355,6 +347,14 @@ export function ServicePanel(): ReactNode {
             }}
           >
             ⋯
+          </button>
+          <button
+            className="icon-button"
+            title="Hide the service panel"
+            aria-label="Hide the service panel"
+            onClick={() => setCollapsed(true)}
+          >
+            ›
           </button>
         </div>
       </div>

@@ -131,7 +131,7 @@ The app remembers the assignment. If a TV is unplugged, its output closes and re
 
 In **Present**:
 
-- Click an item in the **Service** on the left. Its slides appear in the middle, coloured by section (Verse, Chorus, Bridge). Songs are added to the service from **Songs**.
+- Click an item in the **Service** on the right. Its slides appear in the middle, coloured by section (Verse, Chorus, Bridge). Songs are added to the service from **Songs**.
 - **Click** a slide to see it in **Preview**. **Double-click** it, or press **Enter**, to send it live.
 - The live slide has a gold frame, here and in the **Live** monitor on the right.
 - Use **Quick text** on the right to show an announcement or a verse straight away. A blank line starts a new slide.
@@ -156,7 +156,7 @@ If a song has more than one arrangement, pick it from the **Arrangement** list a
 
 ## Planning the service
 
-The **Service** panel is the left column of every workspace except Settings, so you can build the service while you browse songs or the Bible. It holds the order of the meeting, top to bottom, and saves itself after every change. The **‹** button folds it away to a thin strip when you need the room.
+The **Service** panel is the right-hand column of every workspace except Settings, so you can build the service while you browse songs or the Bible. It holds the order of the meeting, top to bottom, and saves itself after every change. The **›** button folds it away to a thin strip when you need the room.
 
 Adding things:
 

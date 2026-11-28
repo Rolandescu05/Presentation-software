@@ -1,4 +1,4 @@
-/* The service (order of worship): the left column of every workspace except Settings. */
+/* The service (order of worship): the right column of every workspace except Settings. */
 
 /* Panel */
 
@@ -7,7 +7,7 @@
   width: 272px;
   height: 100%;
   overflow: hidden;
-  border-right: 1px solid var(--line-soft);
+  border-left: 1px solid var(--line-soft);
 }
 
 .service-panel.collapsed {
