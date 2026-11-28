@@ -1,0 +1,96 @@
+import { useState, type ReactNode } from 'react'
+import { AudienceScreen, AudienceSlide } from '../components/AudienceSlide'
+import { Scaled } from '../components/Scaled'
+import { StageScreen } from '../components/StageScreen'
+import { useApp } from '../store'
+
+export function MonitorPanel(): ReactNode {
+  const live = useApp((s) => s.live)
+  const selected = useApp((s) => s.selected)
+  const previewIndex = useApp((s) => s.previewIndex)
+  const sendPreviewLive = useApp((s) => s.sendPreviewLive)
+  const sendText = useApp((s) => s.sendText)
+  const patch = useApp((s) => s.patch)
+  const [message, setMessage] = useState('')
+  const [text, setText] = useState('')
+  const previewSlide = previewIndex !== null ? (selected?.slides[previewIndex] ?? null) : null
+
+  return (
+    <aside className="monitors" aria-label="Preview and live">
+      <div className="monitor">
+        <div className="monitor-head">
+          <h2>Preview</h2>
+          <button className="send-live" disabled={!previewSlide} onClick={sendPreviewLive}>
+            Send live <kbd>Enter</kbd>
+          </button>
+        </div>
+        <Scaled className="monitor-canvas preview">
+          <AudienceSlide slide={previewSlide} />
+        </Scaled>
+      </div>
+
+      <div className="monitor">
+        <div className="monitor-head">
+          <h2 className="live-heading">Live</h2>
+          <span className="monitor-sub">{live.itemTitle || 'Nothing live'}</span>
+        </div>
+        <Scaled className={`monitor-canvas live ${live.slide || live.logo ? 'on' : ''}`}>
+          <AudienceScreen live={live} />
+        </Scaled>
+      </div>
+
+      <div className="monitor">
+        <div className="monitor-head">
+          <h2>Stage</h2>
+          <span className="monitor-sub">Chords, next slide, messages</span>
+        </div>
+        <Scaled className="monitor-canvas stage-mini">
+          <StageScreen live={live} />
+        </Scaled>
+        <form
+          className="inline-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            patch({ stageMessage: message.trim() })
+          }}
+        >
+          <input
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Message to the stage, e.g. Repeat chorus"
+            aria-label="Stage message"
+          />
+          <button type="submit">Show</button>
+          <button
+            type="button"
+            className="quiet"
+            disabled={!live.stageMessage}
+            onClick={() => {
+              setMessage('')
+              patch({ stageMessage: '' })
+            }}
+          >
+            Hide
+          </button>
+        </form>
+      </div>
+
+      <div className="monitor quick">
+        <div className="monitor-head">
+          <h2>Quick text</h2>
+          <span className="monitor-sub">A blank line starts a new slide</span>
+        </div>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={3}
+          placeholder="Type an announcement or a verse to show it now"
+          aria-label="Quick text"
+        />
+        <button className="send-live" disabled={!text.trim()} onClick={() => sendText(text)}>
+          Send live
+        </button>
+      </div>
+    </aside>
+  )
+}

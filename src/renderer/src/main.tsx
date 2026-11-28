@@ -1,0 +1,18 @@
+import '@fontsource-variable/schibsted-grotesk'
+import '@fontsource-variable/noto-sans'
+import '@fontsource-variable/source-serif-4'
+import './styles/tokens.css'
+import './styles/slides.css'
+import './styles/app.css'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { APP_NAME } from '@shared/app-info'
+import { App } from './App'
+
+document.title = APP_NAME
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+)

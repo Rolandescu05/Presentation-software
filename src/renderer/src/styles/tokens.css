@@ -1,0 +1,41 @@
+/*
+ * Design tokens for the operator window.
+ * Graphite neutrals, one candle-gold accent that only ever means "live",
+ * and a quiet silver for "preview".
+ */
+:root {
+  --bg: #17191c;
+  --surface: #1e2125;
+  --surface-2: #262a2f;
+  --surface-3: #2f343a;
+  --line: #343a41;
+  --line-soft: #2a2f35;
+
+  --text: #ece9e4;
+  --text-2: #a7acb2;
+  --text-3: #737980;
+
+  --live: #f4b860;
+  --live-deep: #b9802f;
+  --live-glow: rgba(244, 184, 96, 0.28);
+  --preview: #c9ced4;
+  --danger: #e5776b;
+
+  --font-ui: 'Schibsted Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
+  --font-slide: 'Noto Sans Variable', 'Segoe UI', sans-serif;
+
+  /* Type scale: 12 / 13 / 15 / 18 / 24 */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 24px;
+
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 12px;
+
+  --rail-width: 76px;
+  --topbar-height: 52px;
+}

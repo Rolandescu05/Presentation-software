@@ -1,0 +1,54 @@
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+body.output-body {
+  cursor: none;
+  user-select: none;
+}
+
+body[data-role='identify'],
+body[data-role='identify'] #root {
+  background: transparent;
+}
+
+.output-fill {
+  width: 100vw;
+  height: 100vh;
+}
+
+.identify {
+  width: 100%;
+  height: 100%;
+  border-radius: 28px;
+  background: rgba(23, 25, 28, 0.88);
+  border: 4px solid #f4b860;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ece9e4;
+  font-family: 'Source Serif 4 Variable', Georgia, serif;
+}
+
+.identify-number {
+  font-size: 34vmin;
+  line-height: 1;
+  font-weight: 600;
+  color: #f4b860;
+}
+
+.identify-name {
+  font-family: 'Noto Sans Variable', sans-serif;
+  font-size: 5vmin;
+  opacity: 0.8;
+  padding: 0 6vmin;
+  text-align: center;
+}

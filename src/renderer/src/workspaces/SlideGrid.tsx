@@ -1,0 +1,68 @@
+import type { ReactNode } from 'react'
+import { sectionColour } from '@shared/sections'
+import { AudienceSlide } from '../components/AudienceSlide'
+import { Scaled } from '../components/Scaled'
+import { useApp } from '../store'
+
+export function SlideGrid(): ReactNode {
+  const selected = useApp((s) => s.selected)
+  const song = useApp((s) => s.song)
+  const previewIndex = useApp((s) => s.previewIndex)
+  const liveItem = useApp((s) => s.liveItem)
+  const liveIndex = useApp((s) => s.liveIndex)
+  const preview = useApp((s) => s.preview)
+  const goLive = useApp((s) => s.goLive)
+
+  if (!selected) {
+    return (
+      <section className="grid-area empty">
+        <p>Pick a song from the library to see its slides.</p>
+      </section>
+    )
+  }
+  const isLiveItem = liveItem?.id === selected.id
+
+  return (
+    <section className="grid-area" aria-label="Slides">
+      <div className="grid-head">
+        <div>
+          <h1>{selected.title}</h1>
+          {song && song.id === selected.id && (
+            <p className="grid-meta">
+              {[song.authors, song.defaultKey && `Key of ${song.defaultKey}`, `${selected.slides.length} slides`]
+                .filter(Boolean)
+                .join(', ')}
+            </p>
+          )}
+        </div>
+        <p className="grid-hint">Click to preview. Double-click or Enter to go live. Arrow keys step through live.</p>
+      </div>
+      <ol className="slide-grid">
+        {selected.slides.map((slide, i) => {
+          const live = isLiveItem && liveIndex === i
+          const previewing = previewIndex === i
+          return (
+            <li key={slide.id}>
+              <button
+                className={`thumb ${live ? 'live' : ''} ${previewing ? 'preview' : ''}`}
+                onClick={() => preview(i)}
+                onDoubleClick={() => goLive(i)}
+                aria-label={`Slide ${i + 1}, ${slide.label}${live ? ', live' : ''}`}
+              >
+                <Scaled className="thumb-canvas">
+                  <AudienceSlide slide={slide} />
+                </Scaled>
+                <span className="thumb-label">
+                  <span className="thumb-bar" style={{ background: sectionColour(slide.sectionType) }} />
+                  <span className="thumb-num">{i + 1}</span>
+                  <span className="thumb-section">{slide.label}</span>
+                  {live && <span className="thumb-live">Live</span>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
