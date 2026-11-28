@@ -1,0 +1,65 @@
+/**
+ * Database migrations. Each entry runs once, in order, and the database's
+ * user_version records how many have run. Never edit a migration that has
+ * shipped: add a new one at the end instead.
+ */
+export const migrations: string[] = [
+  // 1: library basics (folders, songs, sections, arrangements) and settings.
+  `
+  CREATE TABLE folders (
+    id TEXT PRIMARY KEY,
+    parent_id TEXT REFERENCES folders(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'mixed',
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE songs (
+    id TEXT PRIMARY KEY,
+    folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    authors TEXT NOT NULL DEFAULT '',
+    copyright TEXT NOT NULL DEFAULT '',
+    ccli_number TEXT NOT NULL DEFAULT '',
+    default_key TEXT NOT NULL DEFAULT '',
+    tempo INTEGER,
+    language TEXT NOT NULL DEFAULT '',
+    tags TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE song_sections (
+    id TEXT PRIMARY KEY,
+    song_id TEXT NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    number INTEGER,
+    label TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    secondary_body TEXT NOT NULL DEFAULT '',
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE arrangements (
+    id TEXT PRIMARY KEY,
+    song_id TEXT NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    section_order TEXT NOT NULL DEFAULT '[]',
+    is_default INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
+  CREATE INDEX idx_songs_folder ON songs(folder_id);
+  CREATE INDEX idx_sections_song ON song_sections(song_id, sort_order);
+  CREATE INDEX idx_arrangements_song ON arrangements(song_id);
+  `,
+  // 2: per-song look (font size, background) and an order for several arrangements.
+  `
+  ALTER TABLE songs ADD COLUMN style TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE arrangements ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;
+  `
+]

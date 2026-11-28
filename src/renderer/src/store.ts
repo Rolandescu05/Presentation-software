@@ -1,0 +1,230 @@
+import { create } from 'zustand'
+import { buildSongSlides, buildTextSlides } from '@shared/slides'
+import {
+  emptyLiveState,
+  type DisplayInfo,
+  type Library,
+  type LivePatch,
+  type LiveState,
+  type OutputConfig,
+  type OutputStatus,
+  type Slide,
+  type Song,
+  type SongStyle
+} from '@shared/types'
+
+export type Mode = 'present' | 'songs' | 'bible' | 'slides' | 'settings'
+
+export type EditorTab = 'lyrics' | 'chords' | 'arrangement' | 'appearance' | 'details'
+
+/** The item whose slides are on the grid or on the outputs. */
+interface Item {
+  id: string
+  title: string
+  slides: Slide[]
+}
+
+interface State {
+  mode: Mode
+  library: Library | null
+  song: Song | null
+  /** The item shown in the slide grid. */
+  selected: Item | null
+  previewIndex: number | null
+  /** The item that is live, which may differ from the one on the grid. */
+  liveItem: Item | null
+  liveIndex: number | null
+  live: LiveState
+  displays: DisplayInfo[]
+  outputConfig: OutputConfig | null
+  outputStatus: OutputStatus[]
+  /** Arrangement used for the song on the grid; null means its default. */
+  arrangementId: string | null
+  /** A request for the Songs workspace to open a song (nonce makes repeats count). */
+  editorRequest: { songId: string | null; folderId: string | null; tab: EditorTab; nonce: number } | null
+  /** Import dialog: open with the folder to import into, and files dropped on the library. */
+  importRequest: { folderId: string | null; files: File[]; paste: boolean } | null
+  /** "Copy look" from the song menu. */
+  copiedStyle: SongStyle | null
+
+  setMode(mode: Mode): void
+  refreshLibrary(): Promise<void>
+  openEditor(songId: string | null, tab?: EditorTab, folderId?: string | null): void
+  openImport(options?: { folderId?: string | null; files?: File[]; paste?: boolean }): void
+  closeImport(): void
+  setArrangement(id: string | null): void
+  /** After a save: refresh the library and any slides built from this song. */
+  songSaved(song: Song): Promise<void>
+  songDeleted(id: string): Promise<void>
+  copyStyle(style: SongStyle): void
+  init(): Promise<void>
+  selectSong(id: string): Promise<void>
+  preview(index: number): void
+  goLive(index: number, item?: Item): void
+  sendPreviewLive(): void
+  step(delta: 1 | -1): void
+  sendText(text: string): void
+  patch(patch: LivePatch): void
+  toggle(layer: 'black' | 'logo' | 'textCleared'): void
+  clearAll(): void
+  setOutputConfig(config: OutputConfig): Promise<void>
+}
+
+let initialised = false
+
+export const useApp = create<State>((set, get) => ({
+  mode: 'present',
+  library: null,
+  song: null,
+  selected: null,
+  previewIndex: null,
+  liveItem: null,
+  liveIndex: null,
+  live: emptyLiveState,
+  displays: [],
+  outputConfig: null,
+  outputStatus: [],
+  arrangementId: null,
+  editorRequest: null,
+  importRequest: null,
+  copiedStyle: null,
+
+  setMode: (mode) => set({ mode }),
+
+  async refreshLibrary() {
+    set({ library: await window.api.getLibrary() })
+  },
+
+  openEditor(songId, tab = 'lyrics', folderId = null) {
+    set({ mode: 'songs', editorRequest: { songId, folderId, tab, nonce: Date.now() } })
+  },
+
+  openImport(options = {}) {
+    set({ importRequest: { folderId: options.folderId ?? null, files: options.files ?? [], paste: options.paste ?? false } })
+  },
+
+  closeImport: () => set({ importRequest: null }),
+
+  setArrangement(id) {
+    const { song } = get()
+    set({ arrangementId: id })
+    if (song) set({ selected: { id: song.id, title: song.title, slides: buildSongSlides(song, { arrangementId: id }) }, previewIndex: null })
+  },
+
+  async songSaved(song) {
+    await get().refreshLibrary()
+    const { selected, liveItem, arrangementId } = get()
+    if (selected?.id === song.id) {
+      const keep = song.arrangements.some((a) => a.id === arrangementId) ? arrangementId : null
+      set({
+        song,
+        arrangementId: keep,
+        selected: { id: song.id, title: song.title, slides: buildSongSlides(song, { arrangementId: keep }) }
+      })
+    }
+    // The live song keeps its place; the next step uses the new slides.
+    if (liveItem?.id === song.id) set({ liveItem: { id: song.id, title: song.title, slides: buildSongSlides(song) } })
+  },
+
+  async songDeleted(id) {
+    await get().refreshLibrary()
+    if (get().selected?.id === id) set({ song: null, selected: null, previewIndex: null })
+  },
+
+  copyStyle: (style) => set({ copiedStyle: style }),
+
+  async init() {
+    // React StrictMode runs effects twice in development; listen only once.
+    if (initialised) return
+    initialised = true
+    const api = window.api
+    api.onLiveChanged((live) => {
+      if (live.revision >= get().live.revision) set({ live })
+    })
+    api.onDisplaysChanged((displays, outputStatus) => set({ displays, outputStatus }))
+    const [library, live, displays, outputConfig, outputStatus] = await Promise.all([
+      api.getLibrary(),
+      api.getLive(),
+      api.listDisplays(),
+      api.getOutputConfig(),
+      api.getOutputStatus()
+    ])
+    set({ library, live, displays, outputConfig, outputStatus })
+    const first = library.songs[0]
+    if (first) await get().selectSong(first.id)
+  },
+
+  async selectSong(id) {
+    const song = await window.api.getSong(id)
+    if (!song) return
+    set({
+      song,
+      arrangementId: null,
+      selected: { id: song.id, title: song.title, slides: buildSongSlides(song) },
+      previewIndex: null
+    })
+  },
+
+  preview: (index) => set({ previewIndex: index }),
+
+  goLive(index, item) {
+    const target = item ?? get().selected
+    const slide = target?.slides[index]
+    if (!target || !slide) return
+    set({ liveItem: target, liveIndex: index })
+    get().patch({
+      itemTitle: target.title,
+      slide,
+      nextSlide: target.slides[index + 1] ?? null,
+      textCleared: false,
+      logo: false,
+      black: false
+    })
+  },
+
+  sendPreviewLive() {
+    const { previewIndex } = get()
+    if (previewIndex !== null) get().goLive(previewIndex)
+  },
+
+  step(delta) {
+    const { liveItem, liveIndex, selected } = get()
+    if (liveItem && liveIndex !== null) {
+      const next = liveIndex + delta
+      if (next >= 0 && next < liveItem.slides.length) get().goLive(next, liveItem)
+      return
+    }
+    // Nothing live yet: start the item on the grid from the preview or the top.
+    if (selected && delta === 1) get().goLive(get().previewIndex ?? 0)
+  },
+
+  sendText(text) {
+    const slides = buildTextSlides(text)
+    if (slides.length === 0) return
+    get().goLive(0, { id: `quick:${Date.now()}`, title: 'Quick text', slides })
+  },
+
+  patch(patch) {
+    // Optimistic: show the change at once, then take the main process's answer.
+    set({ live: { ...get().live, ...patch } })
+    void window.api.patchLive(patch).then((live) => {
+      if (live.revision >= get().live.revision) set({ live })
+    })
+  },
+
+  toggle(layer) {
+    get().patch({ [layer]: !get().live[layer] })
+  },
+
+  clearAll() {
+    set({ liveItem: null, liveIndex: null })
+    get().patch({ slide: null, nextSlide: null, itemTitle: '', textCleared: false, logo: false, black: false })
+  },
+
+  async setOutputConfig(config) {
+    set({ outputConfig: config })
+    const outputStatus = await window.api.setOutputConfig(config)
+    const displays = await window.api.listDisplays()
+    set({ outputStatus, displays })
+  }
+}))
