@@ -21,9 +21,21 @@
 
 .scr-columns {
   grid-template-columns: repeat(var(--scr-cols), minmax(0, 1fr));
-  /* Columns start level, so the references line up; the row as a whole is centred. */
+  /* References share a row, so they line up; the block as a whole is centred. */
   align-items: start;
   align-content: safe center;
+  row-gap: 0.55em;
+}
+
+.scr-columns.scr-ref-bottom {
+  /* Texts start level; references sit together under the longest one. */
+  align-items: start;
+}
+
+.scr-columns .scr-later {
+  border-left: 2px solid rgba(255, 255, 255, 0.14);
+  padding-left: 48px;
+  margin-left: -48px;
 }
 
 .scr-stacked {
@@ -37,12 +49,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.55em;
-}
-
-.scr-columns .scr-col + .scr-col {
-  border-left: 2px solid rgba(255, 255, 255, 0.14);
-  padding-left: 48px;
-  margin-left: -48px;
 }
 
 .scr-stacked .scr-col + .scr-col {
@@ -66,6 +72,11 @@
 .scr-single .scr-ref,
 .scr-stacked .scr-ref {
   justify-content: center;
+}
+
+.scr-ref-bottom .scr-ref {
+  font-size: 36px;
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .scr-abbrev {

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { BibleWorkspace } from './bible/BibleWorkspace'
+import { LookContext } from './components/Background'
 import { ContextMenuHost } from './components/ContextMenu'
 import { DialogHost } from './components/Dialogs'
 import { ModeRail } from './components/ModeRail'
@@ -17,6 +18,7 @@ import { SongsWorkspace } from './workspaces/songs/SongsWorkspace'
 export function App(): ReactNode {
   const mode = useApp((s) => s.mode)
   const init = useApp((s) => s.init)
+  const look = useApp((s) => s.live.look)
   useShortcuts()
   useEffect(() => {
     void init()
@@ -24,23 +26,25 @@ export function App(): ReactNode {
   }, [init])
 
   return (
-    <div className="app">
-      <TopBar />
-      <ModeRail />
-      <main className={`workspace ${mode === 'settings' ? '' : 'with-service'}`}>
-        <div className="workspace-main">
-          {mode === 'present' && <Present />}
-          {mode === 'settings' && <Screens />}
-          {mode === 'songs' && <SongsWorkspace />}
-          {mode === 'bible' && <BibleWorkspace />}
-          {mode === 'slides' && <ComingSoon mode={mode} />}
-        </div>
-        {/* The service stays on the right in every workspace, so songs and passages can be added from anywhere. */}
-        {mode !== 'settings' && <ServicePanel />}
-      </main>
-      <ImportDialog />
-      <ContextMenuHost />
-      <DialogHost />
-    </div>
+    <LookContext.Provider value={look}>
+      <div className="app">
+        <TopBar />
+        <ModeRail />
+        <main className={`workspace ${mode === 'settings' ? '' : 'with-service'}`}>
+          <div className="workspace-main">
+            {mode === 'present' && <Present />}
+            {mode === 'settings' && <Screens />}
+            {mode === 'songs' && <SongsWorkspace />}
+            {mode === 'bible' && <BibleWorkspace />}
+            {mode === 'slides' && <ComingSoon mode={mode} />}
+          </div>
+          {/* The service stays on the right in every workspace, so songs and passages can be added from anywhere. */}
+          {mode !== 'settings' && <ServicePanel />}
+        </main>
+        <ImportDialog />
+        <ContextMenuHost />
+        <DialogHost />
+      </div>
+    </LookContext.Provider>
   )
 }

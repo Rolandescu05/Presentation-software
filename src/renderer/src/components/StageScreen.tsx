@@ -1,17 +1,30 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { stripChords } from '@shared/chordpro'
 import { sectionColour } from '@shared/sections'
-import type { LiveState } from '@shared/types'
+import { formatDuration } from '@shared/look'
+import { timerElapsed, type LiveState, type StageTimer } from '@shared/types'
 import { ChordLine } from './ChordLine'
 import { useFitText } from './useFitText'
 
-function useClock(): string {
-  const [now, setNow] = useState(() => new Date())
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000)
+    // Four ticks a second, so seconds turn over on time.
+    const timer = setInterval(() => setNow(Date.now()), 250)
     return () => clearInterval(timer)
   }, [])
-  return now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return now
+}
+
+/** What the sermon timer shows: time left when it has a planned length (over time shows +), otherwise time so far. */
+export function timerReading(timer: StageTimer, now: number): { text: string; state: 'ok' | 'soon' | 'over' | 'paused' } {
+  const elapsed = timerElapsed(timer, now)
+  const paused = timer.runningSince === null
+  if (timer.limitMs === null) return { text: formatDuration(elapsed), state: paused ? 'paused' : 'ok' }
+  const left = timer.limitMs - elapsed
+  if (left < 0) return { text: `+${formatDuration(-left)}`, state: 'over' }
+  // Round up, so 0:00 shows only when the time is really up.
+  return { text: formatDuration(Math.ceil(left / 1000) * 1000), state: paused ? 'paused' : left <= 2 * 60_000 ? 'soon' : 'ok' }
 }
 
 /**
@@ -19,7 +32,10 @@ function useClock(): string {
  * the next slide, section, clock and a private message line.
  */
 export function StageScreen({ live }: { live: LiveState }): ReactNode {
-  const clock = useClock()
+  const now = useNow()
+  const clock = new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const timer = live.stageTimer ? timerReading(live.stageTimer, now) : null
+  const countdownLeft = live.countdown ? Math.max(0, live.countdown.endsAt - now) : null
   const slide = live.slide
   const next = live.nextSlide
   const { ref } = useFitText<HTMLDivElement>(`${slide?.id}:${slide?.lines.join('\n')}:${live.stageMessage ? 'msg' : ''}`, 96, 36)
@@ -37,7 +53,13 @@ export function StageScreen({ live }: { live: LiveState }): ReactNode {
           {live.black && <span className="stage-flag">Black</span>}
           {live.logo && <span className="stage-flag">Logo</span>}
           {live.textCleared && <span className="stage-flag">Text cleared</span>}
+          {countdownLeft !== null && <span className="stage-flag">Countdown {formatDuration(Math.ceil(countdownLeft / 1000) * 1000)}</span>}
         </div>
+        {timer && (
+          <div className={`stage-timer ${timer.state}`} title="Sermon timer">
+            {timer.text}
+          </div>
+        )}
         <div className="stage-clock">{clock}</div>
       </header>
 
@@ -52,7 +74,12 @@ export function StageScreen({ live }: { live: LiveState }): ReactNode {
           : slide?.lines.map((line, i) => <ChordLine key={i} line={line} />)}
       </div>
 
-      {live.stageMessage && <div className="stage-message">{live.stageMessage}</div>}
+      {/* Keyed by the text, so a new message flashes to catch the eye. */}
+      {live.stageMessage && (
+        <div key={live.stageMessage} className="stage-message">
+          {live.stageMessage}
+        </div>
+      )}
       {!live.stageMessage && <div />}
 
       <footer className="stage-bottom">

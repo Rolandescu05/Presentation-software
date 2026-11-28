@@ -1,5 +1,5 @@
 import type { Service, ServiceSummary } from './service'
-import type { DisplayInfo, Folder, Library, LivePatch, LiveState, OutputConfig, OutputStatus, Song } from './types'
+import type { DisplayInfo, Folder, Library, LivePatch, LiveState, MediaItem, OutputConfig, OutputStatus, Song } from './types'
 
 /** IPC channel names, shared by main, preload and renderer. */
 export const IPC = {
@@ -14,6 +14,11 @@ export const IPC = {
   folderRename: 'folder:rename',
   folderDelete: 'folder:delete',
   mediaSave: 'media:save',
+  mediaList: 'media:list',
+  mediaImport: 'media:import',
+  mediaImportPaths: 'media:import-paths',
+  mediaRename: 'media:rename',
+  mediaRemove: 'media:remove',
   fileSaveText: 'file:save-text',
   displaysList: 'displays:list',
   displaysChanged: 'displays:changed',
@@ -58,6 +63,14 @@ export interface OperatorApi {
   deleteFolder(id: string): Promise<void>
   /** Copy an image into the library's media folder; returns the stored file name. */
   saveMedia(name: string, bytes: Uint8Array): Promise<string>
+  /** Every background picture and video, newest first. */
+  listMedia(): Promise<MediaItem[]>
+  /** Ask for pictures and videos, then copy them into the library. */
+  importMedia(): Promise<MediaImportResult>
+  /** Copy files dropped on the window into the library. */
+  importMediaFiles(files: File[]): Promise<MediaImportResult>
+  renameMedia(file: string, name: string): Promise<void>
+  removeMedia(file: string): Promise<void>
   /** Ask where to save, then write the text. False when cancelled. */
   saveTextFile(suggestedName: string, text: string): Promise<boolean>
   listDisplays(): Promise<DisplayInfo[]>
@@ -81,6 +94,12 @@ export interface OperatorApi {
   exportService(id: string): Promise<boolean>
   /** Ask for a .vservice file, add its songs that are missing, and save it as a new service. */
   importService(): Promise<ServiceImportResult>
+}
+
+export interface MediaImportResult {
+  added: MediaItem[]
+  /** One line per file that could not be added, e.g. "notes.docx is not a picture or video…". */
+  errors: string[]
 }
 
 export type ServiceImportResult =

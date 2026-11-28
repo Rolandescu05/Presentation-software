@@ -1,49 +1,20 @@
-import { useRef, type ReactNode } from 'react'
-import { defaultSongStyle, type SongBackground, type SongStyle } from '@shared/types'
+import type { ReactNode } from 'react'
+import { defaultSongStyle, type SongStyle } from '@shared/types'
 import { toast } from '../../components/Dialogs'
 import { defaultTheme } from '../../components/slide-theme'
 import { useEditor } from '../../editorStore'
+import { BackgroundPicker } from '../../media/BackgroundPicker'
 import { useApp } from '../../store'
 
-const SWATCHES = ['#000000', '#0e1420', '#1d2a3a', '#14261f', '#2b1a2e', '#3a2414', '#f5efe4']
-const GRADIENTS: [string, string][] = [
-  ['#1d2a3a', '#06080c'],
-  ['#20334a', '#0b1a14'],
-  ['#3a1f3d', '#0c0a14'],
-  ['#4a2c12', '#120a05'],
-  ['#0f3b4a', '#020a10']
-]
 const TEXT_COLOURS = ['#ffffff', '#f5efe4', '#ffe9a8', '#cfe6ff', '#111111']
-
-type BackgroundKind = 'default' | SongBackground['kind']
 
 export function AppearanceTab(): ReactNode {
   const draft = useEditor((s) => s.draft)!
   const update = useEditor((s) => s.update)
   const copiedStyle = useApp((s) => s.copiedStyle)
   const copyStyle = useApp((s) => s.copyStyle)
-  const file = useRef<HTMLInputElement>(null)
   const style = draft.style
   const set = (patch: Partial<SongStyle>, key = ''): void => update((song) => ({ ...song, style: { ...song.style, ...patch } }), key)
-  const bg = style.background
-  const kind: BackgroundKind = bg?.kind ?? 'default'
-
-  const chooseKind = (k: BackgroundKind): void => {
-    if (k === 'default') set({ background: null })
-    else if (k === 'colour') set({ background: { kind: 'colour', colour: bg?.kind === 'gradient' ? bg.from : '#0e1420' } })
-    else if (k === 'gradient') set({ background: { kind: 'gradient', from: GRADIENTS[0][0], to: GRADIENTS[0][1] } })
-    else file.current?.click()
-  }
-
-  const pickImage = async (f: File | undefined): Promise<void> => {
-    if (!f) return
-    try {
-      const name = await window.api.saveMedia(f.name, new Uint8Array(await f.arrayBuffer()))
-      set({ background: { kind: 'image', file: name, dim: bg?.kind === 'image' ? bg.dim : 0.35 } })
-    } catch (error) {
-      toast((error as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
-    }
-  }
 
   return (
     <div className="tab-body appearance">
@@ -126,72 +97,8 @@ export function AppearanceTab(): ReactNode {
 
       <section className="setting">
         <h3>Background</h3>
-        <div className="segmented">
-          {(['default', 'colour', 'gradient', 'image'] as BackgroundKind[]).map((k) => (
-            <button key={k} className={kind === k ? 'on' : ''} onClick={() => chooseKind(k)}>
-              {k === 'default' ? 'Default' : k === 'colour' ? 'Colour' : k === 'gradient' ? 'Gradient' : 'Image…'}
-            </button>
-          ))}
-        </div>
-        <input
-          ref={file}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
-          hidden
-          onChange={(e) => {
-            void pickImage(e.target.files?.[0])
-            e.target.value = ''
-          }}
-        />
-        {bg?.kind === 'colour' && (
-          <div className="setting-row">
-            {SWATCHES.map((c) => (
-              <button key={c} className={`swatch ${bg.colour === c ? 'on' : ''}`} style={{ background: c }} aria-label={`Colour ${c}`} onClick={() => set({ background: { kind: 'colour', colour: c } })} />
-            ))}
-            <input type="color" value={bg.colour} onChange={(e) => set({ background: { kind: 'colour', colour: e.target.value } }, 'bg')} aria-label="Custom colour" />
-          </div>
-        )}
-        {bg?.kind === 'gradient' && (
-          <div className="setting-row">
-            {GRADIENTS.map(([from, to]) => (
-              <button
-                key={from + to}
-                className={`swatch ${bg.from === from && bg.to === to ? 'on' : ''}`}
-                style={{ background: `linear-gradient(180deg, ${from}, ${to})` }}
-                aria-label="Gradient preset"
-                onClick={() => set({ background: { kind: 'gradient', from, to } })}
-              />
-            ))}
-            <label className="inline-field">
-              <span>Top</span>
-              <input type="color" value={bg.from} onChange={(e) => set({ background: { ...bg, from: e.target.value } }, 'bg')} />
-            </label>
-            <label className="inline-field">
-              <span>Bottom</span>
-              <input type="color" value={bg.to} onChange={(e) => set({ background: { ...bg, to: e.target.value } }, 'bg')} />
-            </label>
-          </div>
-        )}
-        {bg?.kind === 'image' && (
-          <div className="setting-row">
-            <button className="secondary" onClick={() => file.current?.click()}>
-              Choose another image…
-            </button>
-            <label className="inline-field grow">
-              <span>Darken</span>
-              <input
-                type="range"
-                min={0}
-                max={0.8}
-                step={0.05}
-                value={bg.dim}
-                onChange={(e) => set({ background: { ...bg, dim: Number(e.target.value) } }, 'dim')}
-              />
-              <span className="muted">{Math.round(bg.dim * 100)}%</span>
-            </label>
-          </div>
-        )}
-        {kind === 'image' && !bg && <p className="hint">Choose a picture. It is copied into the library, so the original file can be moved.</p>}
+        <BackgroundPicker value={style.background} onChange={(background, key) => set({ background }, key)} defaultLabel="Default" />
+        <p className="hint">The song’s own background wins over the one picked in Present while the song is live. Leave it on Default to follow Present.</p>
       </section>
 
       <div className="setting-row footer-actions">

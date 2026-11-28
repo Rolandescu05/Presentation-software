@@ -113,7 +113,12 @@ function cleanSlide(input: unknown, i: number): Slide | null {
           verses: (Array.isArray(c.verses) ? c.verses : [])
             .slice(0, 200)
             .filter(isObject)
-            .map((v) => ({ chapter: num(v.chapter), verse: num(v.verse), text: str(v.text, 5000) }))
+            .map((v) => {
+              const verse = { chapter: num(v.chapter), verse: num(v.verse), text: str(v.text, 5000) }
+              const part = isObject(v.part) ? { index: num(v.part.index), count: num(v.part.count) } : null
+              // A split verse keeps its part, so the number shows on its first slide only.
+              return part && part.count > 1 && part.index >= 0 && part.index < part.count ? { ...verse, part } : verse
+            })
         }))
     }
   }

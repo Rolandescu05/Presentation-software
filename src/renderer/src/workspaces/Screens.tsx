@@ -3,6 +3,7 @@ import type { AppInfo } from '@shared/ipc'
 import type { DisplayInfo, OutputConfig, OutputRole, OutputTarget } from '@shared/types'
 import { Icon } from '../components/Icon'
 import { useApp } from '../store'
+import { LookSettings } from './LookSettings'
 
 const ROLE_COPY: Record<OutputRole, { name: string; help: string }> = {
   audience: {
@@ -142,6 +143,8 @@ export function Screens(): ReactNode {
           )
         })}
       </div>
+
+      <LookSettings />
 
       {info && (
         <p className="settings-foot">

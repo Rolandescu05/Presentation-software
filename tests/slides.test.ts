@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSongSlides, buildTextSlides, resolveSlideStyle, splitSection } from '@shared/slides'
+import { backgroundCss, buildSongSlides, buildTextSlides, resolveSlideStyle, splitSection } from '@shared/slides'
 import { defaultSongStyle, type Song } from '@shared/types'
 
 const song: Song = {
@@ -73,14 +73,17 @@ describe('song look and arrangements', () => {
     }
     const slides = buildSongSlides(styled)
     expect(slides[0].lines).toEqual(['one', 'two'])
-    expect(slides[0].style).toEqual({ fontSize: 120, background: '#112233' })
+    expect(slides[0].style).toEqual({ fontSize: 120, background: { kind: 'colour', colour: '#112233' } })
   })
 
   it('leaves the default look out of the slide', () => {
     expect(buildSongSlides(song)[0].style).toBeUndefined()
-    expect(resolveSlideStyle({ ...defaultSongStyle, background: { kind: 'image', file: 'a.jpg', dim: 0.4 } })?.background).toContain(
-      'media://library/a.jpg'
-    )
+    expect(resolveSlideStyle({ ...defaultSongStyle, background: { kind: 'image', file: 'a.jpg', dim: 0.4 } })?.background).toEqual({
+      kind: 'image',
+      file: 'a.jpg',
+      dim: 0.4
+    })
+    expect(backgroundCss({ kind: 'image', file: 'a.jpg', dim: 0.4 })).toContain('media://library/a.jpg')
   })
 })
 

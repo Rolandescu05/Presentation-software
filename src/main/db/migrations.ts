@@ -74,5 +74,15 @@ export const migrations: string[] = [
   );
 
   CREATE INDEX idx_services_updated ON services(updated_at);
+  `,
+  // 4: the media library: background pictures and videos, with the names people gave them.
+  `
+  CREATE TABLE media (
+    file TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    bytes INTEGER NOT NULL DEFAULT 0,
+    added_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
   `
 ]

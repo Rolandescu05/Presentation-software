@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { IPC, type OperatorApi } from '@shared/ipc'
 import type { DisplayInfo, LiveState, OutputStatus } from '@shared/types'
 import { bibleApi } from './bible'
@@ -16,6 +16,12 @@ const api: OperatorApi = {
   renameFolder: (id, name) => ipcRenderer.invoke(IPC.folderRename, id, name),
   deleteFolder: (id) => ipcRenderer.invoke(IPC.folderDelete, id),
   saveMedia: (name, bytes) => ipcRenderer.invoke(IPC.mediaSave, name, bytes),
+  listMedia: () => ipcRenderer.invoke(IPC.mediaList),
+  importMedia: () => ipcRenderer.invoke(IPC.mediaImport),
+  // Dropped files carry their path only here, in the preload; the main process copies them.
+  importMediaFiles: (files) => ipcRenderer.invoke(IPC.mediaImportPaths, files.map((f) => webUtils.getPathForFile(f)).filter(Boolean)),
+  renameMedia: (file, name) => ipcRenderer.invoke(IPC.mediaRename, file, name),
+  removeMedia: (file) => ipcRenderer.invoke(IPC.mediaRemove, file),
   saveTextFile: (suggestedName, text) => ipcRenderer.invoke(IPC.fileSaveText, suggestedName, text),
   listDisplays: () => ipcRenderer.invoke(IPC.displaysList),
   identifyDisplays: () => ipcRenderer.invoke(IPC.displaysIdentify),

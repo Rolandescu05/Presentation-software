@@ -3,6 +3,7 @@ import { readFile, stat, writeFile } from 'node:fs/promises'
 import { app, BrowserWindow, dialog, ipcMain, screen, type IpcMainInvokeEvent } from 'electron'
 import { APP_NAME } from '@shared/app-info'
 import { IPC, type AppInfo, type ServiceImportResult } from '@shared/ipc'
+import { cleanBackground, cleanLook } from '@shared/look'
 import { SERVICE_FILE_EXTENSION, type Service } from '@shared/service'
 import type { LivePatch, OutputConfig, Song } from '@shared/types'
 import {
@@ -26,7 +27,7 @@ import { openBibleDatabase, type BibleDb } from './bible/database'
 import { registerBibleIpc } from './bible/ipc'
 import { listDisplays } from './displays'
 import { LiveStore } from './live'
-import { MediaStore, registerMediaScheme } from './media'
+import { MEDIA_EXTENSIONS, MediaStore, registerMediaScheme } from './media'
 import { defaultOutputConfig, OutputManager } from './outputs'
 import { loadPage, lockDown, preloadPath } from './pages'
 
@@ -103,6 +104,24 @@ function registerIpc(): void {
   write(IPC.folderRename, (id: string, name: string) => renameFolder(db, String(id), String(name)))
   write(IPC.folderDelete, (id: string) => deleteFolder(db, String(id)))
   write(IPC.mediaSave, (name: string, bytes: Uint8Array) => media.save(String(name), bytes))
+  ipcMain.handle(IPC.mediaList, () => media.list())
+  write(IPC.mediaImport, async () => {
+    if (!operator) return { added: [], errors: [] }
+    const result = await dialog.showOpenDialog(operator, {
+      title: 'Add backgrounds',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'Pictures and videos', extensions: [...MEDIA_EXTENSIONS.image, ...MEDIA_EXTENSIONS.video] },
+        { name: 'Videos', extensions: MEDIA_EXTENSIONS.video },
+        { name: 'Pictures', extensions: MEDIA_EXTENSIONS.image }
+      ]
+    })
+    if (result.canceled) return { added: [], errors: [] }
+    return media.importPaths(result.filePaths)
+  })
+  write(IPC.mediaImportPaths, (paths: string[]) => media.importPaths(Array.isArray(paths) ? paths.map(String) : []))
+  write(IPC.mediaRename, (file: string, name: string) => media.rename(String(file), String(name)))
+  write(IPC.mediaRemove, (file: string) => media.remove(String(file), mediaInUse))
   write(IPC.fileSaveText, async (suggestedName: string, text: string) => {
     if (!operator) return false
     const ext = /\.([a-z0-9]+)$/i.exec(String(suggestedName))?.[1] ?? 'txt'
@@ -156,8 +175,24 @@ function registerIpc(): void {
   ipcMain.handle(IPC.liveGet, () => live.get())
   ipcMain.handle(IPC.livePatch, (event, patch: LivePatch) => {
     if (!fromOperator(event)) return live.get()
-    return live.patch(patch)
+    const clean: LivePatch = { ...patch }
+    if ('background' in clean) clean.background = cleanBackground(clean.background)
+    if (clean.look) {
+      // The look is a setting: it is kept for next time.
+      clean.look = cleanLook(clean.look)
+      setSetting(db, 'look', clean.look)
+    }
+    return live.patch(clean)
   })
+}
+
+/** A media file still used by a song, the logo screen or the screen right now. */
+function mediaInUse(file: string): boolean {
+  const { look, background } = live.get()
+  if (look.logo.image === file) return true
+  for (const bg of [look.logo.background, background]) if (bg && 'file' in bg && bg.file === file) return true
+  const row = db.prepare("SELECT 1 FROM songs WHERE style LIKE ? ESCAPE '\\' LIMIT 1").get(`%${file.replace(/[\\%_]/g, '\\$&')}%`)
+  return !!row
 }
 
 function broadcastLive(): void {
@@ -191,8 +226,9 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(() => {
     db = openDatabase(join(app.getPath('userData'), 'library.sqlite'))
-    media = new MediaStore(join(app.getPath('userData'), 'media'))
+    media = new MediaStore(join(app.getPath('userData'), 'media'), db)
     media.serve()
+    live.patch({ look: cleanLook(getSetting<unknown>(db, 'look', null)) })
     const saved = getSetting<OutputConfig | null>(db, 'outputs', null)
     outputs = new OutputManager(saved ?? defaultOutputConfig(), () => operator, notifyDisplays)
     registerIpc()

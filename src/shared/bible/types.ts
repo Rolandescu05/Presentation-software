@@ -105,7 +105,15 @@ export interface ScriptureColumn {
   language: string
   /** "János 3,16–17" in this translation's language. */
   reference: string
-  verses: { chapter: number; verse: number; text: string }[]
+  verses: ScriptureVerse[]
+}
+
+export interface ScriptureVerse {
+  chapter: number
+  verse: number
+  text: string
+  /** Set when a verse is too long for one slide and continues on the next: part index (from 0) and how many parts. */
+  part?: { index: number; count: number }
 }
 
 /** What a scripture slide draws instead of song lines. */

@@ -5,6 +5,7 @@ import { toast } from '../components/Dialogs'
 import { StageScreen } from '../components/StageScreen'
 import { textItem, useService } from '../serviceStore'
 import { useApp } from '../store'
+import { TimersPanel } from './TimersPanel'
 
 export function MonitorPanel(): ReactNode {
   const live = useApp((s) => s.live)
@@ -27,7 +28,7 @@ export function MonitorPanel(): ReactNode {
           </button>
         </div>
         <Scaled className="monitor-canvas preview">
-          <AudienceSlide slide={previewSlide} />
+          <AudienceSlide slide={previewSlide} fallbackBackground={live.backgroundCleared ? null : live.background} />
         </Scaled>
       </div>
 
@@ -75,7 +76,25 @@ export function MonitorPanel(): ReactNode {
             Hide
           </button>
         </form>
+        <div className="stage-presets" role="group" aria-label="Quick stage messages">
+          {live.look.stagePresets.map((preset) => (
+            <button
+              key={preset}
+              className={`preset ${live.stageMessage === preset ? 'on' : ''}`}
+              onClick={() => {
+                const on = live.stageMessage === preset
+                setMessage(on ? '' : preset)
+                patch({ stageMessage: on ? '' : preset })
+              }}
+              title={live.stageMessage === preset ? 'Showing on the stage. Click to hide.' : 'Show on the stage screen'}
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
       </div>
+
+      <TimersPanel />
 
       <div className="monitor quick">
         <div className="monitor-head">
