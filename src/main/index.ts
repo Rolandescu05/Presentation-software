@@ -1,8 +1,9 @@
 import { join } from 'node:path'
-import { writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { app, BrowserWindow, dialog, ipcMain, screen, type IpcMainInvokeEvent } from 'electron'
 import { APP_NAME } from '@shared/app-info'
-import { IPC, type AppInfo } from '@shared/ipc'
+import { IPC, type AppInfo, type ServiceImportResult } from '@shared/ipc'
+import { SERVICE_FILE_EXTENSION, type Service } from '@shared/service'
 import type { LivePatch, OutputConfig, Song } from '@shared/types'
 import {
   createFolder,
@@ -20,6 +21,7 @@ import {
   setSetting,
   type Db
 } from './db/database'
+import { deleteService, exportServiceFile, getService, importServiceFile, listServices, saveService } from './db/services'
 import { openBibleDatabase, type BibleDb } from './bible/database'
 import { registerBibleIpc } from './bible/ipc'
 import { listDisplays } from './displays'
@@ -111,6 +113,35 @@ function registerIpc(): void {
     if (result.canceled || !result.filePath) return false
     await writeFile(result.filePath, String(text), 'utf8')
     return true
+  })
+  ipcMain.handle(IPC.servicesList, () => listServices(db))
+  ipcMain.handle(IPC.serviceGet, (_e, id: string) => getService(db, String(id)))
+  ipcMain.handle(IPC.serviceCurrentGet, () => getSetting<string | null>(db, 'currentService', null))
+  write(IPC.serviceCurrentSet, (id: string) => setSetting(db, 'currentService', String(id)))
+  write(IPC.serviceSave, (service: Service) => saveService(db, service))
+  write(IPC.serviceDelete, (id: string) => deleteService(db, String(id)))
+  write(IPC.serviceExport, async (id: string) => {
+    const file = exportServiceFile(db, String(id))
+    if (!operator || !file) return false
+    const name = file.name.replace(/[<>:"/\\|?*]+/g, '').trim() || 'Service'
+    const result = await dialog.showSaveDialog(operator, {
+      defaultPath: join(app.getPath('documents'), `${name}.${SERVICE_FILE_EXTENSION}`),
+      filters: [{ name: 'Vespers service', extensions: [SERVICE_FILE_EXTENSION] }]
+    })
+    if (result.canceled || !result.filePath) return false
+    await writeFile(result.filePath, file.text, 'utf8')
+    return true
+  })
+  write(IPC.serviceImport, async (): Promise<ServiceImportResult> => {
+    if (!operator) return { ok: false, error: null }
+    const result = await dialog.showOpenDialog(operator, {
+      properties: ['openFile'],
+      filters: [{ name: 'Vespers service', extensions: [SERVICE_FILE_EXTENSION, 'json'] }]
+    })
+    const path = result.filePaths[0]
+    if (result.canceled || !path) return { ok: false, error: null }
+    if ((await stat(path)).size > 100 * 1024 * 1024) return { ok: false, error: 'This file is too large to be a service.' }
+    return importServiceFile(db, await readFile(path, 'utf8'))
   })
   ipcMain.handle(IPC.displaysList, () => listDisplays(operator))
   ipcMain.handle(IPC.displaysIdentify, () => outputs.identify())

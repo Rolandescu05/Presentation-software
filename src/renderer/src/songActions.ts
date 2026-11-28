@@ -7,6 +7,7 @@ import type { Folder, LibrarySong, Song } from '@shared/types'
 import type { MenuItem } from './components/ContextMenu'
 import { confirmDialog, promptDialog, toast } from './components/Dialogs'
 import { useEditor } from './editorStore'
+import { songItem, useService } from './serviceStore'
 import { useApp, type EditorTab } from './store'
 
 /** Change a saved song. If it is open in the editor, the change goes into the editor instead. */
@@ -96,6 +97,13 @@ export function songMenu(song: LibrarySong): MenuItem[] {
       onSelect: () => {
         app.setMode('present')
         void app.selectSong(song.id)
+      }
+    },
+    {
+      label: 'Add to service',
+      onSelect: () => {
+        useService.getState().add([songItem(song)])
+        toast(`Added “${song.title}” to the service`)
       }
     },
     'divider',

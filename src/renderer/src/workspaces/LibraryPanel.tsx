@@ -8,7 +8,8 @@ import { useApp } from '../store'
 
 export { fold }
 
-const SONG_MIME = 'application/x-vespers-song'
+/** Dragging a song carries its id: onto a folder to move it, onto the service to add it. */
+export const SONG_MIME = 'application/x-vespers-song'
 
 interface TreeProps {
   folders: Folder[]
@@ -90,7 +91,7 @@ function FolderNode({ folder, ...props }: TreeProps & { folder: Folder }): React
                 draggable
                 onDragStart={(e) => {
                   e.dataTransfer.setData(SONG_MIME, song.id)
-                  e.dataTransfer.effectAllowed = 'move'
+                  e.dataTransfer.effectAllowed = 'copyMove'
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault()
@@ -201,6 +202,11 @@ export function LibraryPanel({ onOpen, activeId }: { onOpen(id: string): void; a
             <button
               className={`tree-item ${activeId === song.id ? 'selected' : ''}`}
               onClick={() => onOpen(song.id)}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(SONG_MIME, song.id)
+                e.dataTransfer.effectAllowed = 'copyMove'
+              }}
               onContextMenu={(e) => {
                 e.preventDefault()
                 openMenuAt(e, songMenu(song))

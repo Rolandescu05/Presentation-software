@@ -4,6 +4,7 @@ import { ContextMenuHost } from './components/ContextMenu'
 import { DialogHost } from './components/Dialogs'
 import { ModeRail } from './components/ModeRail'
 import { TopBar } from './components/TopBar'
+import { useService } from './serviceStore'
 import { useApp } from './store'
 import { useShortcuts } from './useShortcuts'
 import { ComingSoon } from './workspaces/ComingSoon'
@@ -18,6 +19,7 @@ export function App(): ReactNode {
   useShortcuts()
   useEffect(() => {
     void init()
+    void useService.getState().load()
   }, [init])
 
   return (

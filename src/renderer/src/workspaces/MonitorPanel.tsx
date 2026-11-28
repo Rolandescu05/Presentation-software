@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { AudienceScreen, AudienceSlide } from '../components/AudienceSlide'
 import { Scaled } from '../components/Scaled'
+import { toast } from '../components/Dialogs'
 import { StageScreen } from '../components/StageScreen'
+import { textItem, useService } from '../serviceStore'
 import { useApp } from '../store'
 
 export function MonitorPanel(): ReactNode {
@@ -87,9 +89,23 @@ export function MonitorPanel(): ReactNode {
           placeholder="Type an announcement or a verse to show it now"
           aria-label="Quick text"
         />
-        <button className="send-live" disabled={!text.trim()} onClick={() => sendText(text)}>
-          Send live
-        </button>
+        <div className="quick-actions">
+          <button
+            className="secondary"
+            disabled={!text.trim()}
+            title="Keep these slides in the service"
+            onClick={() => {
+              const title = text.trim().split('\n')[0].slice(0, 60)
+              useService.getState().add([textItem(title, text.trim())])
+              toast(`Added “${title}” to the service`)
+            }}
+          >
+            Add to service
+          </button>
+          <button className="send-live" disabled={!text.trim()} onClick={() => sendText(text)}>
+            Send live
+          </button>
+        </div>
       </div>
     </aside>
   )

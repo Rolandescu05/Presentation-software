@@ -61,5 +61,18 @@ export const migrations: string[] = [
   `
   ALTER TABLE songs ADD COLUMN style TEXT NOT NULL DEFAULT '{}';
   ALTER TABLE arrangements ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;
+  `,
+  // 3: services (orders of worship). Items are kept as JSON: songs by id, Bible passages and slides as shown.
+  `
+  CREATE TABLE services (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    service_date TEXT NOT NULL DEFAULT '',
+    items TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX idx_services_updated ON services(updated_at);
   `
 ]
