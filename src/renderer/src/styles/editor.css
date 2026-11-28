@@ -1432,3 +1432,59 @@ input.import-title:focus {
 .import-dialog .dialog-actions {
   margin-top: 0;
 }
+
+/* Song themes on the Font and background tab */
+
+.theme-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 112px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  text-align: left;
+}
+
+.theme-card:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.theme-card.on {
+  border-color: var(--preview);
+  color: var(--text);
+}
+
+.theme-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-slide);
+  font-weight: 600;
+  font-size: 20px;
+  border: 1px solid var(--line-soft);
+}
+
+.theme-card.add .theme-thumb {
+  border: 1px dashed var(--line);
+  color: var(--text-3);
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.theme-name {
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

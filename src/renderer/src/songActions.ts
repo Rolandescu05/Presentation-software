@@ -3,7 +3,7 @@ import { stripChords } from '@shared/chordpro'
 import { prefersFlats, transposeKey, transposeText, usesGermanNames } from '@shared/chords'
 import { toChordPro, toOpenLyrics } from '@shared/formats'
 import { sectionsToText } from '@shared/songtext'
-import type { Folder, LibrarySong, Song } from '@shared/types'
+import type { Folder, LibrarySong, Song, SongStyle, SongTheme } from '@shared/types'
 import type { MenuItem } from './components/ContextMenu'
 import { confirmDialog, promptDialog, toast } from './components/Dialogs'
 import { useEditor } from './editorStore'
@@ -11,7 +11,7 @@ import { songItem, useService } from './serviceStore'
 import { useApp, type EditorTab } from './store'
 
 /** Change a saved song. If it is open in the editor, the change goes into the editor instead. */
-async function modifySong(id: string, change: (song: Song) => Song, done: string): Promise<void> {
+export async function modifySong(id: string, change: (song: Song) => Song, done: string): Promise<void> {
   const editor = useEditor.getState()
   if (editor.draft?.id === id) {
     editor.update(change)
@@ -139,6 +139,14 @@ export function songMenu(song: LibrarySong): MenuItem[] {
         if (style) void modifySong(song.id, (s) => ({ ...s, style: { ...style } }), 'Look pasted')
       }
     },
+    {
+      label: 'Apply theme',
+      disabled: app.themes.length === 0,
+      submenu: app.themes.map((t) => ({
+        label: t.name,
+        onSelect: () => void modifySong(song.id, (s) => ({ ...s, style: { ...t.style } }), `Theme “${t.name}” applied`)
+      }))
+    },
     'divider',
     {
       label: 'Duplicate',
@@ -191,6 +199,11 @@ export function folderMenu(folder: Folder): MenuItem[] {
     { label: 'New song here', onSelect: () => app.openEditor(null, 'lyrics', folder.id) },
     { label: 'Import songs into this folder…', onSelect: () => app.openImport({ folderId: folder.id }) },
     { label: 'New folder inside…', onSelect: () => void newFolder(folder.id) },
+    {
+      label: 'Apply theme to all its songs',
+      disabled: app.themes.length === 0,
+      submenu: app.themes.map((t) => ({ label: t.name, onSelect: () => void applyThemeToFolder(t, folder) }))
+    },
     'divider',
     {
       label: 'Rename…',
@@ -229,5 +242,89 @@ export function addMenu(): MenuItem[] {
     { label: 'Paste lyrics…', onSelect: () => app.openImport({ paste: true }) },
     'divider',
     { label: 'New folder…', onSelect: () => void newFolder(null) }
+  ]
+}
+
+/** Two looks are the same theme when every setting matches. */
+export function sameStyle(a: SongStyle, b: SongStyle): boolean {
+  const stable = (v: unknown): string =>
+    v && typeof v === 'object'
+      ? `{${Object.keys(v)
+          .sort()
+          .map((k) => `${k}:${stable((v as Record<string, unknown>)[k])}`)
+          .join(',')}}`
+      : JSON.stringify(v ?? null)
+  return stable(a) === stable(b)
+}
+
+/** Ask for a name and save this look as a new theme. */
+export async function saveStyleAsTheme(style: SongStyle): Promise<SongTheme | null> {
+  const name = await promptDialog({
+    title: 'Save as theme',
+    label: 'Theme name, e.g. Christmas, Romanian songs, Youth evening',
+    confirmLabel: 'Save theme'
+  })
+  if (!name) return null
+  const theme: SongTheme = { id: crypto.randomUUID(), name, style: { ...style } }
+  useApp.getState().setThemes(await window.api.saveTheme(theme))
+  toast(`Saved the theme “${name}”`)
+  return theme
+}
+
+async function applyThemeToFolder(theme: SongTheme, folder: Folder): Promise<void> {
+  const answer = await confirmDialog({
+    title: `Apply “${theme.name}” to every song in “${folder.name}”?`,
+    body: 'Font size, lines per slide, text colour and background of each song in this folder and its subfolders are replaced.',
+    confirmLabel: 'Apply theme'
+  })
+  if (answer !== 'confirm') return
+  const count = await window.api.applyStyleToFolder(folder.id, theme.style)
+  const app = useApp.getState()
+  await app.refreshLibrary()
+  // Refresh slides already on screen, and the editor if it has no edits of its own.
+  const ids = new Set([app.selected?.id, app.liveItem?.id, useEditor.getState().draft?.id].filter((x): x is string => !!x))
+  for (const id of ids) {
+    const song = await window.api.getSong(id)
+    if (!song) continue
+    await useApp.getState().songSaved(song)
+    const editor = useEditor.getState()
+    if (editor.draft?.id === id && !editor.dirty) editor.load(song)
+  }
+  toast(`Applied “${theme.name}” to ${count} ${count === 1 ? 'song' : 'songs'}`)
+}
+
+/** The right-click menu for a theme in the Font and background tab. */
+export function themeMenu(theme: SongTheme, current: SongStyle): MenuItem[] {
+  const app = useApp.getState()
+  return [
+    { heading: theme.name },
+    {
+      label: 'Update with this song’s look',
+      onSelect: async () => {
+        app.setThemes(await window.api.saveTheme({ ...theme, style: { ...current } }))
+        toast(`Updated “${theme.name}”. Songs that used it keep their look until you apply it again.`)
+      }
+    },
+    {
+      label: 'Rename…',
+      onSelect: async () => {
+        const name = await promptDialog({ title: 'Rename theme', label: 'Theme name', value: theme.name, confirmLabel: 'Rename' })
+        if (name) app.setThemes(await window.api.saveTheme({ ...theme, name }))
+      }
+    },
+    'divider',
+    {
+      label: 'Delete theme…',
+      danger: true,
+      onSelect: async () => {
+        const answer = await confirmDialog({
+          title: `Delete the theme “${theme.name}”?`,
+          body: 'Songs that use this look keep it. Only the saved theme is removed.',
+          confirmLabel: 'Delete theme',
+          danger: true
+        })
+        if (answer === 'confirm') app.setThemes(await window.api.deleteTheme(theme.id))
+      }
+    }
   ]
 }

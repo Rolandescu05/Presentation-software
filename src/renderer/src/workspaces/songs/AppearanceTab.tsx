@@ -1,8 +1,11 @@
 import { useRef, type ReactNode } from 'react'
-import { defaultSongStyle, type SongBackground, type SongStyle } from '@shared/types'
+import { backgroundCss } from '@shared/slides'
+import { defaultSongStyle, type SongBackground, type SongStyle, type SongTheme } from '@shared/types'
+import { openMenuAt } from '../../components/ContextMenu'
 import { toast } from '../../components/Dialogs'
 import { defaultTheme } from '../../components/slide-theme'
 import { useEditor } from '../../editorStore'
+import { sameStyle, saveStyleAsTheme, themeMenu } from '../../songActions'
 import { useApp } from '../../store'
 
 const SWATCHES = ['#000000', '#0e1420', '#1d2a3a', '#14261f', '#2b1a2e', '#3a2414', '#f5efe4']
@@ -17,11 +20,41 @@ const TEXT_COLOURS = ['#ffffff', '#f5efe4', '#ffe9a8', '#cfe6ff', '#111111']
 
 type BackgroundKind = 'default' | SongBackground['kind']
 
+/** A small picture of a theme: its background with "Aa" in its text colour. */
+function ThemeCard(props: { theme: SongTheme; on: boolean; onApply(): void; current: SongStyle }): ReactNode {
+  const { theme, on, onApply, current } = props
+  const style = theme.style
+  return (
+    <button
+      className={`theme-card ${on ? 'on' : ''}`}
+      onClick={onApply}
+      onContextMenu={(e) => {
+        e.preventDefault()
+        openMenuAt(e, themeMenu(theme, current))
+      }}
+      title={`Apply “${theme.name}”. Right-click to update, rename or delete it.`}
+      aria-pressed={on}
+    >
+      <span
+        className="theme-thumb"
+        style={{
+          background: style.background ? backgroundCss(style.background) : defaultTheme.background,
+          color: style.textColour ?? defaultTheme.textColour
+        }}
+      >
+        {style.uppercase ? 'AA' : 'Aa'}
+      </span>
+      <span className="theme-name">{theme.name}</span>
+    </button>
+  )
+}
+
 export function AppearanceTab(): ReactNode {
   const draft = useEditor((s) => s.draft)!
   const update = useEditor((s) => s.update)
   const copiedStyle = useApp((s) => s.copiedStyle)
   const copyStyle = useApp((s) => s.copyStyle)
+  const themes = useApp((s) => s.themes)
   const file = useRef<HTMLInputElement>(null)
   const style = draft.style
   const set = (patch: Partial<SongStyle>, key = ''): void => update((song) => ({ ...song, style: { ...song.style, ...patch } }), key)
@@ -48,6 +81,34 @@ export function AppearanceTab(): ReactNode {
   return (
     <div className="tab-body appearance">
       <p className="hint">This look is used for this song on the audience TVs. The Stage screen keeps its own clear layout.</p>
+
+      <section className="setting">
+        <h3>Theme</h3>
+        <div className="theme-row">
+          {themes.map((t) => (
+            <ThemeCard
+              key={t.id}
+              theme={t}
+              current={style}
+              on={sameStyle(t.style, style)}
+              onApply={() => {
+                update((song) => ({ ...song, style: { ...t.style } }))
+                toast(`Theme “${t.name}” applied. Ctrl+Z undoes it.`)
+              }}
+            />
+          ))}
+          <button className="theme-card add" onClick={() => void saveStyleAsTheme(style)} title="Save the settings below as a theme you can apply to other songs">
+            <span className="theme-thumb">+</span>
+            <span className="theme-name">Save as theme…</span>
+          </button>
+        </div>
+        {themes.length === 0 && (
+          <p className="hint">
+            Set up the font and background below, then save it as a theme. Apply it to other songs here in one click, or
+            right-click a folder to give all its songs the same look.
+          </p>
+        )}
+      </section>
 
       <section className="setting">
         <h3>Font size</h3>
