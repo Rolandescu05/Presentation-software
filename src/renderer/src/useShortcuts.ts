@@ -29,8 +29,8 @@ export function useShortcuts(): void {
         return
       }
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
-      // Stepping through slides only in Present, so arrow keys stay free in the editor.
-      const presenting = app.mode === 'present'
+      // Stepping through slides only in Present and Bible, so arrow keys stay free in the editor.
+      const presenting = app.mode === 'present' || app.mode === 'bible'
       if (!presenting && ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'ArrowLeft', 'ArrowUp', 'PageUp', 'Enter'].includes(e.key)) return
       switch (e.key) {
         case 'ArrowRight':

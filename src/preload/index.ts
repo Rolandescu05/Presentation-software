@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC, type OperatorApi } from '@shared/ipc'
 import type { DisplayInfo, LiveState, OutputStatus } from '@shared/types'
+import { bibleApi } from './bible'
 
 const api: OperatorApi = {
   appInfo: () => ipcRenderer.invoke(IPC.appInfo),
@@ -37,3 +38,4 @@ const api: OperatorApi = {
 }
 
 contextBridge.exposeInMainWorld('api', api)
+contextBridge.exposeInMainWorld('bible', bibleApi)

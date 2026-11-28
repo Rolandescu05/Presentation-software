@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { BibleWorkspace } from './bible/BibleWorkspace'
 import { ContextMenuHost } from './components/ContextMenu'
 import { DialogHost } from './components/Dialogs'
 import { ModeRail } from './components/ModeRail'
@@ -27,7 +28,8 @@ export function App(): ReactNode {
         {mode === 'present' && <Present />}
         {mode === 'settings' && <Screens />}
         {mode === 'songs' && <SongsWorkspace />}
-        {(mode === 'bible' || mode === 'slides') && <ComingSoon mode={mode} />}
+        {mode === 'bible' && <BibleWorkspace />}
+        {mode === 'slides' && <ComingSoon mode={mode} />}
       </main>
       <ImportDialog />
       <ContextMenuHost />

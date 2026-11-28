@@ -7,7 +7,7 @@ Presentation software for worship services, built for a Hungarian church that si
 
 "Vespers" is a placeholder name. See [Renaming the app](#renaming-the-app).
 
-This is **phase 1**: the app shell, a small demo library and sending slides to fullscreen outputs on other monitors. The song editor, Bible and custom slides come in later phases.
+This is **phase 1**: the app shell, a small demo library and sending slides to fullscreen outputs on other monitors, plus the **Bible**: importing translations and showing verses in up to three languages side by side. The song editor and custom slides come in later phases.
 
 ---
 
@@ -202,9 +202,53 @@ The name appears in three places. Change all three, then restart `npm run dev`:
 
 If you also want the installer's internal id to change, edit `"build" › "appId"` in `package.json` and `app.setAppUserModelId(...)` in `src/main/index.ts`. Do this before the church starts using the app, because Windows stores settings by that id. Renaming also changes the data folder (`%APPDATA%\<name>`), so copy `library.sqlite` across if you rename after real songs are entered.
 
+## The Bible
+
+Open **Bible** in the left rail.
+
+### Importing a translation
+
+The app does not come with any Bible text. Import the translations your church uses:
+
+1. Press **Import…** (or drop the file anywhere on the Bible screen).
+2. Choose the file. The app reads it and shows the number of books and verses and a sample verse. Check that the sample's accents look right (ő, ű, ă, ș, ț).
+3. Fix the name, the short abbreviation shown on slides (for example `KÁR`, `COR`, `KJV`) and the language if needed, then press **Import**.
+
+Supported formats:
+
+| Format | Files | Where it is common |
+| --- | --- | --- |
+| Zefania XML | one `.xml` file | Most free Bible downloads for presentation software |
+| OSIS XML | one `.xml` or `.osis` file | CrossWire / SWORD project |
+| USFM | one `.usfm` / `.sfm` file per book, or the whole `.zip` | eBible.org, Paratext, Digital Bible Library |
+| OpenSong | one Bible `.xml` file | OpenSong |
+
+Older files saved in the Central European Windows encoding (Windows-1250) are read correctly too. Footnotes, cross-references and section headings are left out, so only the verse text reaches the screen.
+
+**Copyright.** Many translations, including most modern Hungarian and Romanian ones, are under copyright. Import only texts the church may use: public domain editions (for example the 1908 Károli revision, the original 1924 Cornilescu, the King James Version), openly licensed ones, or ones you hold a licence for. Check the licence that comes with each file. The app never downloads or shares text.
+
+To rename or remove a translation, press **⋯** next to it.
+
+### Showing verses
+
+- Tick up to **three** translations. Number 1 is the main one; the others are shown next to it, verse by verse.
+- Type a reference in the box at the top and press **Enter**. All of these work:
+  `Jn 3:16`, `Jn 3,16`, `János 3,16-18`, `1Móz 1,1-3`, `Zsolt 23`, `Csel 2:1-4`, `Mt 5,3.5.7`, `I. Kor 13`, `Ioan 3 16-18`, `Fapte 2:1-4`, `1 Împărați 3`, `Rom 8:28, 31-39`, `Jn 3:16-4:2`.
+  Book names and abbreviations work in Hungarian, Romanian and English, with or without accents. **Tab** completes a book name.
+- Type words without numbers (for example `szeretet`) to search the main translation. Accents are optional.
+- Or pick a book and chapter on the left.
+- In the chapter, **click** a verse, **Shift-click** to select a range, **Ctrl-click** to add verses. **Double-click** a verse to send it live at once.
+- The slides appear at the bottom and in **Preview**. Press **Enter** to send live, then the arrow keys (or the clicker) to step through, exactly as with songs.
+- **Side by side** or **Stacked** chooses how several translations share a slide. **Verses per slide** is *Auto* by default, which fits as many verses as stay readable.
+- `Ctrl+F` jumps back to the reference box.
+
+Each translation's reference is shown above its own text, in its own language's style (`János 3,16` and `Ioan 3:16`). The Stage output shows the main translation's text.
+
+Verses are matched by chapter and verse number. A few books are numbered differently between traditions (some Psalms count the title as verse 1), so check the side-by-side text there.
+
 ## Where the data lives
 
-The library and settings are saved in a single SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures are copied into the `media` folder next to it. Copy both to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
+The library and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures are copied into the `media` folder next to it, and imported Bibles are kept in `bibles.sqlite`. Copy all of them to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
 
 ---
 
@@ -220,13 +264,16 @@ src/
     displays.ts    Lists monitors and finds them again after a reconnect
     live.ts        The live state: what is on the screens right now
     db/            SQLite: migrations, demo content, queries
+    bible/         Bible database (bibles.sqlite) and importers for Zefania, OSIS, USFM, OpenSong
   preload/         The safe bridge between the windows and the main process
   shared/          Code used everywhere: types, chord parsing, slide building
+    bible/         Book names (hu, ro, en), reference parsing, Bible slide building
   renderer/        Everything you see (React)
     index.html     The control window
     output.html    Audience, Stage and "Identify" windows
     src/
       components/  Slide renderer, stage screen, shared UI pieces
+      bible/       The Bible workspace
       workspaces/  Present, Settings › Screens, and the later-phase placeholders
       styles/      Design tokens and CSS
       store.ts     Control window state (zustand)
@@ -238,6 +285,7 @@ Key design decisions:
 - **The main process owns the live state.** The control window sends changes; every output window receives the full state and only draws it. Outputs never decide anything on their own.
 - **One renderer for every surface.** Thumbnails, Preview, Live and the real outputs all draw on the same 1920×1080 canvas, scaled to fit, so the preview is exactly what goes live.
 - **Audience and Stage are separate windows**, so the Stage output can move to its own TV without code changes.
+- **Bibles have their own database file**, `bibles.sqlite`. Bible text is large reference data you can always import again, so it stays out of the song library and its backups and migrations. Books are stored by their OSIS code (`Gen`, `Ps`, `John`), which is how Hungarian, Romanian and English translations line up verse by verse.
 - **Chords live in the lyrics** in ChordPro style (`[G]Amazing [C]grace`). The Audience output strips them; the Stage output draws them above the syllable.
 - **Fonts are bundled** (Schibsted Grotesk for the interface, Noto Sans for slides, Source Serif 4 for headings), so every Hungarian and Romanian letter (ő ű ă â î ș ț) renders the same on any PC, even offline.
 - **better-sqlite3 13 ships ready-made Windows binaries**, so `npm install` needs no C++ compiler.

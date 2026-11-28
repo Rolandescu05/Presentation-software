@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { stripChords } from '@shared/chordpro'
 import type { LiveState, Slide } from '@shared/types'
+import { ScriptureSlide } from './ScriptureSlide'
 import { defaultTheme, type SlideTheme } from './slide-theme'
 import { useFitText } from './useFitText'
 
@@ -62,7 +63,8 @@ export function AudienceSlide({ slide, theme: base = defaultTheme, background = 
   const theme = themeFor(slide, base)
   return (
     <div className="aud" style={background ? { background: theme.background } : undefined}>
-      {slide && <SlideText slide={slide} theme={theme} />}
+      {slide?.scripture && <ScriptureSlide content={slide.scripture} slideId={slide.id} theme={theme} />}
+      {slide && !slide.scripture && <SlideText slide={slide} theme={theme} />}
     </div>
   )
 }
