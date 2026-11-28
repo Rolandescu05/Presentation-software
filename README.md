@@ -1,6 +1,6 @@
 # Vespers
 
-Presentation software for worship services, built for a Hungarian church that sings in Hungarian, Romanian and English. One control window on the laptop or PC drives two outputs:
+Presentation software for worship services. One control window on the laptop or PC drives two outputs:
 
 - **Audience output**: lyrics only, no chords. Today this feeds all three TVs.
 - **Stage output**: lyrics with chords, the next slide, a clock and private messages for singers and musicians. It is ready for the day the back TV gets its own cable.
