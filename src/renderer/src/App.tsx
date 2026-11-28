@@ -28,8 +28,6 @@ export function App(): ReactNode {
       <TopBar />
       <ModeRail />
       <main className={`workspace ${mode === 'settings' ? '' : 'with-service'}`}>
-        {/* The service stays on the left in every workspace, so songs and passages can be added from anywhere. */}
-        {mode !== 'settings' && <ServicePanel />}
         <div className="workspace-main">
           {mode === 'present' && <Present />}
           {mode === 'settings' && <Screens />}
@@ -37,6 +35,8 @@ export function App(): ReactNode {
           {mode === 'bible' && <BibleWorkspace />}
           {mode === 'slides' && <ComingSoon mode={mode} />}
         </div>
+        {/* The service stays on the right in every workspace, so songs and passages can be added from anywhere. */}
+        {mode !== 'settings' && <ServicePanel />}
       </main>
       <ImportDialog />
       <ContextMenuHost />
