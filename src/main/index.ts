@@ -1,23 +1,42 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent } from 'electron'
+import { writeFile } from 'node:fs/promises'
+import { app, BrowserWindow, dialog, ipcMain, screen, type IpcMainInvokeEvent } from 'electron'
 import { APP_NAME } from '@shared/app-info'
 import { IPC, type AppInfo } from '@shared/ipc'
-import type { LivePatch, OutputConfig } from '@shared/types'
-import { getLibrary, getSetting, getSong, openDatabase, setSetting, type Db } from './db/database'
+import type { LivePatch, OutputConfig, Song } from '@shared/types'
+import {
+  createFolder,
+  deleteFolder,
+  deleteSong,
+  duplicateSong,
+  getLibrary,
+  getSetting,
+  getSong,
+  moveSong,
+  openDatabase,
+  renameFolder,
+  saveSong,
+  saveSongs,
+  setSetting,
+  type Db
+} from './db/database'
 import { openBibleDatabase, type BibleDb } from './bible/database'
 import { registerBibleIpc } from './bible/ipc'
 import { listDisplays } from './displays'
 import { LiveStore } from './live'
+import { MediaStore, registerMediaScheme } from './media'
 import { defaultOutputConfig, OutputManager } from './outputs'
 import { loadPage, lockDown, preloadPath } from './pages'
 
 app.setName(APP_NAME)
+registerMediaScheme()
 if (process.platform === 'win32') app.setAppUserModelId('app.vespers.desktop')
 
 let operator: BrowserWindow | null = null
 let db: Db
 let bibleDb: BibleDb
 let outputs: OutputManager
+let media: MediaStore
 const live = new LiveStore()
 
 function createOperatorWindow(): BrowserWindow {
@@ -66,6 +85,33 @@ function registerIpc(): void {
   }))
   ipcMain.handle(IPC.libraryGet, () => getLibrary(db))
   ipcMain.handle(IPC.songGet, (_e, id: string) => getSong(db, String(id)))
+  // Library changes: only the operator window may write.
+  const write = <A extends unknown[], R>(channel: string, fn: (...args: A) => R): void => {
+    ipcMain.handle(channel, (event, ...args) => {
+      if (!fromOperator(event)) throw new Error('Not allowed')
+      return fn(...(args as A))
+    })
+  }
+  write(IPC.songSave, (song: Song) => saveSong(db, song))
+  write(IPC.songDelete, (id: string) => deleteSong(db, String(id)))
+  write(IPC.songDuplicate, (id: string) => duplicateSong(db, String(id)))
+  write(IPC.songMove, (id: string, folderId: string) => moveSong(db, String(id), String(folderId)))
+  write(IPC.songsImport, (songs: Song[]) => saveSongs(db, Array.isArray(songs) ? songs : []))
+  write(IPC.folderCreate, (name: string, parentId: string | null) => createFolder(db, String(name), parentId ? String(parentId) : null))
+  write(IPC.folderRename, (id: string, name: string) => renameFolder(db, String(id), String(name)))
+  write(IPC.folderDelete, (id: string) => deleteFolder(db, String(id)))
+  write(IPC.mediaSave, (name: string, bytes: Uint8Array) => media.save(String(name), bytes))
+  write(IPC.fileSaveText, async (suggestedName: string, text: string) => {
+    if (!operator) return false
+    const ext = /\.([a-z0-9]+)$/i.exec(String(suggestedName))?.[1] ?? 'txt'
+    const result = await dialog.showSaveDialog(operator, {
+      defaultPath: join(app.getPath('documents'), String(suggestedName).replace(/[<>:"/\\|?*]/g, '')),
+      filters: [{ name: ext.toUpperCase(), extensions: [ext] }]
+    })
+    if (result.canceled || !result.filePath) return false
+    await writeFile(result.filePath, String(text), 'utf8')
+    return true
+  })
   ipcMain.handle(IPC.displaysList, () => listDisplays(operator))
   ipcMain.handle(IPC.displaysIdentify, () => outputs.identify())
   ipcMain.handle(IPC.outputsGetConfig, () => outputs.getConfig())
@@ -114,6 +160,8 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(() => {
     db = openDatabase(join(app.getPath('userData'), 'library.sqlite'))
+    media = new MediaStore(join(app.getPath('userData'), 'media'))
+    media.serve()
     const saved = getSetting<OutputConfig | null>(db, 'outputs', null)
     outputs = new OutputManager(saved ?? defaultOutputConfig(), () => operator, notifyDisplays)
     registerIpc()

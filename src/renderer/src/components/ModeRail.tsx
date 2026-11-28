@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useEditor } from '../editorStore'
 import { useApp, type Mode } from '../store'
 import { Icon } from './Icon'
 
@@ -12,6 +13,7 @@ const modes: { id: Mode; label: string }[] = [
 export function ModeRail(): ReactNode {
   const mode = useApp((s) => s.mode)
   const setMode = useApp((s) => s.setMode)
+  const unsaved = useEditor((s) => s.dirty)
   const button = (id: Mode, label: string): ReactNode => (
     <button
       key={id}
@@ -21,6 +23,7 @@ export function ModeRail(): ReactNode {
     >
       <Icon name={id} size={22} />
       <span>{label}</span>
+      {id === 'songs' && unsaved && <span className="rail-dot" title="Unsaved song changes" />}
     </button>
   )
   return (

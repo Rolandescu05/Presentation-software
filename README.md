@@ -151,6 +151,45 @@ Keyboard shortcuts (they work whenever you are not typing in a field):
 
 Presentation remotes (clickers) send Page Up and Page Down, so they work too.
 
+If a song has more than one arrangement, pick it from the **Arrangement** list above the slides. **Edit song** opens it in the editor.
+
+## Editing songs
+
+**Right-click a song in the library** (in Present or in Songs) for everything you can do with it:
+
+- **Edit lyrics and sections**, **Edit chords**, **Arrangements**, **Font size and background**, **Song details**: open the song editor on that tab.
+- **Transpose** up or down, **Copy look** / **Paste look** (font size and background from one song to another), **Duplicate**, **Move to folder**, **Export** (ChordPro, OpenLyrics or plain text) and **Delete**.
+
+Right-click a **folder** to add a song or import into it, make a subfolder, rename or delete it (its songs move up a level, nothing is lost). You can also drag a song onto a folder to move it.
+
+The editor (**Songs** in the left rail) has five tabs, with a live preview of the audience and stage screens on the right:
+
+| Tab | What it does |
+| --- | --- |
+| Lyrics | One box per section (Verse, Chorus, Bridge...), or the **whole song as text** with `[Verse 1]` style headings. A blank line starts a new slide. |
+| Chords | Click a letter to put a chord above it, or pick a chord from the bar and click letters to stamp it. Transpose, change the key, and **copy chords from Verse 1** onto the other verses. Chords only appear on the Stage screen. |
+| Arrangement | Named orders like "Sunday" or "Short". Drag the coloured chips, add sections, or start from "Chorus after every verse". The first one is the default. |
+| Font and background | Font size, lines per slide, text colour, ALL CAPS, and a colour, gradient or picture behind this song. |
+| Details | Title, authors, copyright, CCLI number, key, tempo, language, folder and tags. |
+
+`Ctrl+S` saves, `Ctrl+Z` / `Ctrl+Y` undo and redo, `Ctrl+N` starts a new song. A dot on **Songs** in the rail means there are unsaved changes.
+
+## Importing songs
+
+Press **+** above the library, `Ctrl+I`, or just **drop files onto the library**. You see every song before it is saved: fix titles and languages, preview the sections, and choose what happens to songs that are already in the library. With **Sort into language folders**, Hungarian songs go to the Hungarian folder and so on.
+
+| Format | Files |
+| --- | --- |
+| Plain text | `.txt`, or paste lyrics. Headings such as Verse 1, Chorus, Refren, Strofa 2, Versszak, Refrén are recognised; chords on their own line above the words are moved into place; without headings a repeated part becomes the Chorus. |
+| ChordPro | `.cho`, `.chordpro`, `.chopro`, `.crd` |
+| OpenLyrics | `.xml` from OpenLP, Quelea and others |
+| OpenSong | song files from OpenSong (usually no extension) |
+| ProPresenter 6 | `.pro6` (ProPresenter 7 files cannot be read: export them as text first) |
+| SongSelect | `.usr` and `.txt` downloads from CCLI SongSelect |
+| SongBeamer | `.sng` |
+
+Old files saved in the Windows Central European code page are read correctly, and old-style letters are fixed on import (Romanian ş/ţ become ș/ț, Hungarian õ/û become ő/ű).
+
 ---
 
 ## Renaming the app
@@ -209,7 +248,7 @@ Verses are matched by chapter and verse number. A few books are numbered differe
 
 ## Where the data lives
 
-The library and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Imported Bibles are kept next to it in `bibles.sqlite`. Copy both files to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
+The library and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures are copied into the `media` folder next to it, and imported Bibles are kept in `bibles.sqlite`. Copy all of them to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
 
 ---
 
