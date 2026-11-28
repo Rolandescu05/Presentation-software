@@ -2,7 +2,7 @@
 
 .bible {
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr) 380px;
+  grid-template-columns: 248px minmax(0, 1fr) 336px;
   height: 100%;
   position: relative;
 }
@@ -23,21 +23,9 @@
   z-index: 20;
 }
 
-.bible .primary {
-  background: var(--preview);
-  color: #15171a;
-  border: 1px solid var(--preview);
-  border-radius: var(--radius-md);
-  padding: 7px 16px;
-  font-weight: 600;
-}
-
-.bible .primary:not(:disabled):hover {
-  background: #e3e6ea;
-}
-
 .bible .secondary.small {
-  padding: 3px 10px;
+  height: var(--control-h-sm);
+  padding: 0 8px;
   font-size: var(--fs-xs);
 }
 
@@ -46,7 +34,8 @@
   border: 1px solid var(--danger);
   color: #1d0c0a;
   border-radius: var(--radius-md);
-  padding: 6px 12px;
+  height: var(--control-h);
+  padding: 0 12px;
   font-size: var(--fs-sm);
   font-weight: 600;
 }
@@ -91,7 +80,7 @@
 }
 
 .tr-list li:hover {
-  background: var(--surface-2);
+  background: var(--hover);
 }
 
 .tr-list li.on {
@@ -463,30 +452,6 @@
 .strip-option select {
   padding: 3px 6px;
   font-size: var(--fs-sm);
-}
-
-.segmented {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.segmented button {
-  border: none;
-  background: transparent;
-  padding: 4px 10px;
-  font-size: var(--fs-xs);
-  color: var(--text-2);
-}
-
-.segmented button + button {
-  border-left: 1px solid var(--line);
-}
-
-.segmented button.on {
-  background: var(--surface-3);
-  color: var(--text);
 }
 
 .strip-list {

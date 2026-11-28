@@ -2,103 +2,6 @@
 
 /* Shared controls */
 
-:root {
-  color-scheme: dark;
-}
-
-.primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--text);
-  color: var(--bg);
-  border: 1px solid var(--text);
-  border-radius: var(--radius-md);
-  padding: 6px 14px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.primary kbd {
-  border-color: rgba(23, 25, 28, 0.3);
-  color: inherit;
-}
-
-.primary:not(:disabled):hover {
-  background: #fff;
-}
-
-.danger-button {
-  background: var(--danger);
-  color: #1d0d0a;
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-md);
-  padding: 6px 14px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.secondary:not(:disabled):hover,
-.inline-form button:not(:disabled):hover {
-  background: var(--surface-3);
-}
-
-.icon-button {
-  width: 28px;
-  height: 28px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  font-size: 17px;
-  line-height: 1;
-  padding: 0;
-}
-
-.icon-button:not(:disabled):hover {
-  background: var(--surface-3);
-}
-
-.link-button {
-  border: none;
-  background: none;
-  color: var(--text-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font-size: var(--fs-sm);
-  padding: 0;
-}
-
-.segmented {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 2px;
-  border-radius: var(--radius-md);
-  background: var(--bg);
-  border: 1px solid var(--line);
-}
-
-.segmented button {
-  border: none;
-  background: transparent;
-  color: var(--text-2);
-  padding: 5px 12px;
-  border-radius: 5px;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-}
-
-.segmented button.on {
-  background: var(--surface-3);
-  color: var(--text);
-}
-
-.segmented.small button {
-  padding: 3px 10px;
-  font-size: var(--fs-xs);
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -185,20 +88,6 @@
 .badge.warn {
   background: #3a2a12;
   color: var(--live);
-}
-
-input[type='color'] {
-  width: 34px;
-  height: 30px;
-  padding: 2px;
-  cursor: pointer;
-}
-
-input[type='range'] {
-  accent-color: var(--preview);
-  padding: 0;
-  border: none;
-  background: transparent;
 }
 
 /* Library extras */
@@ -296,9 +185,10 @@ button.tree-folder.drop {
 }
 
 .tree-caret {
-  width: 10px;
-  display: inline-block;
-  transition: transform 120ms ease;
+  width: 12px;
+  display: inline-grid;
+  place-items: center;
+  transition: transform var(--t-fast) var(--ease);
   color: var(--text-3);
 }
 
@@ -503,7 +393,7 @@ button.tree-folder.drop {
 
 .songs-workspace {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr) 360px;
+  grid-template-columns: 248px minmax(0, 1fr) 320px;
   height: 100%;
 }
 
@@ -516,7 +406,7 @@ button.tree-folder.drop {
 
 .editor-empty h1 {
   font-family: var(--font-serif);
-  font-size: 30px;
+  font-size: var(--fs-2xl);
   font-weight: 600;
   margin-bottom: 10px;
 }
@@ -543,8 +433,8 @@ button.tree-folder.drop {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px 16px;
-  padding: 18px 24px 10px;
+  gap: 0 16px;
+  padding: 14px 20px 8px;
 }
 
 .editor-title {
@@ -579,7 +469,7 @@ button.tree-folder.drop {
 .editor-tabs {
   display: flex;
   gap: 2px;
-  padding: 0 20px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -587,15 +477,17 @@ button.tree-folder.drop {
   border: none;
   background: transparent;
   color: var(--text-3);
-  padding: 9px 12px 10px;
+  padding: 8px 10px 9px;
   font-size: var(--fs-sm);
   font-weight: 500;
+  white-space: nowrap;
   border-bottom: 2px solid transparent;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   margin-bottom: -1px;
 }
 
 .editor-tabs button:hover {
-  color: var(--text-2);
+  color: var(--text);
 }
 
 .editor-tabs button.on {
@@ -611,10 +503,10 @@ button.tree-folder.drop {
 
 .tab-body {
   position: relative;
-  padding: 18px 24px 40px;
+  padding: 14px 20px 32px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .tab-toolbar {
@@ -643,8 +535,8 @@ button.tree-folder.drop {
 .save-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 24px;
+  gap: 6px;
+  padding: 8px 20px;
   border-top: 1px solid var(--line-soft);
   background: var(--surface);
 }
@@ -674,7 +566,7 @@ button.tree-folder.drop {
 
 .section-card {
   border: 1px solid var(--line-soft);
-  border-left: 4px solid;
+  border-left: 3px solid;
   border-radius: var(--radius-md);
   background: var(--surface);
 }
@@ -682,14 +574,15 @@ button.tree-folder.drop {
 .section-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 6px;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--line-soft);
 }
 
 .section-head select,
-.section-head input {
-  padding: 4px 8px;
+.section-head input:not([type='range']) {
+  height: var(--control-h-sm);
+  padding: 0 6px;
   font-size: var(--fs-sm);
 }
 
@@ -715,8 +608,10 @@ button.tree-folder.drop {
 }
 
 .tool {
-  width: 26px;
-  height: 26px;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -726,7 +621,7 @@ button.tree-folder.drop {
 }
 
 .tool:not(:disabled):hover {
-  background: var(--surface-3);
+  background: var(--hover);
   color: var(--text);
 }
 
@@ -740,9 +635,9 @@ button.tree-folder.drop {
   border: none;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
   background: transparent;
-  padding: 10px 14px 12px;
+  padding: 8px 12px 10px;
   font-family: var(--font-slide);
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.55;
   resize: none;
   overflow: hidden;
@@ -760,7 +655,7 @@ button.tree-folder.drop {
   background: var(--bg);
   min-height: 360px;
   font-family: ui-monospace, Consolas, 'Noto Sans Variable', monospace;
-  font-size: 14.5px;
+  font-size: 13px;
 }
 
 .text-mode .hint {
@@ -777,16 +672,19 @@ button.tree-folder.drop {
 }
 
 .add-section select {
-  padding: 4px 8px;
+  height: var(--control-h-sm);
+  padding: 0 6px;
   font-size: var(--fs-sm);
 }
 
 .chip-button {
+  height: var(--control-h-sm);
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface-2);
-  padding: 4px 12px;
+  padding: 0 10px;
   font-size: var(--fs-sm);
+  transition: background var(--t-fast) var(--ease);
 }
 
 .chip-button:hover {
@@ -800,7 +698,7 @@ button.tree-folder.drop {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border-radius: var(--radius-md);
   background: var(--surface);
   border: 1px solid var(--line-soft);
@@ -816,8 +714,9 @@ button.tree-folder.drop {
 }
 
 .chord-chip {
-  min-width: 38px;
-  padding: 4px 10px;
+  min-width: 34px;
+  height: var(--control-h-sm);
+  padding: 0 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--bg);
@@ -834,7 +733,7 @@ button.tree-folder.drop {
 .chord-chip.on {
   background: var(--live);
   border-color: var(--live);
-  color: #22180a;
+  color: var(--text-on-live);
 }
 
 .chord-chip.eraser,
@@ -852,15 +751,16 @@ button.tree-folder.drop {
 
 .brush-custom input {
   width: 110px;
-  padding: 4px 8px;
+  height: var(--control-h-sm) !important;
+  padding: 0 8px;
   font-size: var(--fs-sm);
 }
 
 .chord-section {
-  padding: 10px 16px 14px;
+  padding: 8px 14px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--line-soft);
-  border-left: 4px solid;
+  border-left: 3px solid;
   background: var(--surface);
 }
 
@@ -880,7 +780,8 @@ button.tree-folder.drop {
 }
 
 .chord-section-head select {
-  padding: 3px 8px;
+  height: var(--control-h-sm) !important;
+  padding: 0 6px;
   font-size: var(--fs-xs);
 }
 
@@ -888,7 +789,7 @@ button.tree-folder.drop {
   position: relative;
   padding-top: 1.35em;
   font-family: var(--font-slide);
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.35;
   white-space: nowrap;
   user-select: none;

@@ -20,6 +20,7 @@ import { MonitorPanel } from '../workspaces/MonitorPanel'
 import { bookGroups, useBible } from './bible-store'
 import { languageLabel, TranslationDialog } from './ImportDialog'
 import './bible.css'
+import { Icon } from '../components/Icon'
 
 function TranslationList({ onEdit }: { onEdit(t: Translation): void }): ReactNode {
   const translations = useBible((s) => s.translations)
@@ -43,7 +44,7 @@ function TranslationList({ onEdit }: { onEdit(t: Translation): void }): ReactNod
               <span className="tree-lang">{t.language.toUpperCase()}</span>
             </button>
             <button className="tr-edit" onClick={() => onEdit(t)} aria-label={`Edit ${t.name}`} title="Rename or remove">
-              ⋯
+              <Icon name="more" size={15} />
             </button>
           </li>
         )
@@ -311,11 +312,11 @@ function Reader(): ReactNode {
     <div className="reader">
       <div className="reader-head">
         <button className="secondary" onClick={() => void stepChapter(-1)} aria-label="Previous chapter">
-          ‹
+          <Icon name="chevron-left" size={15} />
         </button>
         <h1>{title}</h1>
         <button className="secondary" onClick={() => void stepChapter(1)} aria-label="Next chapter">
-          ›
+          <Icon name="chevron-right" size={15} />
         </button>
         <span className="reader-picked">{picked.length ? `Selected ${pickedLabel}` : 'Click a verse. Shift-click for a range, Ctrl-click to add.'}</span>
         <button className="secondary" onClick={selectAll}>

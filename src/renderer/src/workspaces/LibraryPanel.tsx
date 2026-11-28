@@ -55,7 +55,7 @@ function SongRow(props: { song: LibrarySong; depth: number; activeId: string | n
         }}
         title={`${usageTitle(song)}\nRight-click for editing and more`}
       >
-        <Icon name="song" size={15} />
+        <Icon name="song" size={13} />
         <span className="tree-title">
           {song.title}
           {folder && <span className="tree-folder-hint">{folder}</span>}
@@ -134,8 +134,10 @@ function FolderNode({ folder, ...props }: TreeProps & { folder: Folder }): React
         onDragLeave={() => setDropping(false)}
         onDrop={onDrop}
       >
-        <span className={`tree-caret ${open ? 'open' : ''}`}>›</span>
-        <Icon name="folder" size={16} />
+        <span className={`tree-caret ${open ? 'open' : ''}`}>
+          <Icon name="chevron-right" size={12} />
+        </span>
+        <Icon name="folder" size={14} />
         <span className="tree-folder-name">{folder.name}</span>
         <span className="tree-count">{count(folder.id) || ''}</span>
       </button>

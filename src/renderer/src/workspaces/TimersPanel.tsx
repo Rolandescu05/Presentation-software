@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { formatDuration, nextClockTime } from '@shared/look'
 import { timerElapsed, type StageTimer } from '@shared/types'
 import { toast } from '../components/Dialogs'
+import { DockSection } from '../components/DockSection'
+import { Icon } from '../components/Icon'
 import { timerReading } from '../components/StageScreen'
 import { useApp } from '../store'
 
@@ -42,11 +44,14 @@ export function TimersPanel(): ReactNode {
   const running = !!timer?.runningSince
   const reading = timer ? timerReading(timer, now) : null
 
+  const countdownLeft = live.countdown ? formatDuration(Math.ceil(Math.max(0, live.countdown.endsAt - now) / 1000) * 1000) : null
+  const summary = [countdownLeft && `Countdown ${countdownLeft}`, reading && `Sermon ${reading.text}`].filter(Boolean).join(' · ')
+
   return (
-    <div className="monitor timers">
-      <div className="monitor-head">
-        <h2>Countdown</h2>
-        <span className="monitor-sub">{live.countdown ? `${formatDuration(Math.ceil(Math.max(0, live.countdown.endsAt - now) / 1000) * 1000)} left, on the TVs` : 'On the audience screen'}</span>
+    <DockSection id="timers" title="Timers" summary={summary || undefined} active={!!summary} defaultOpen={false} className="timers">
+      <div className="dock-sublabel">
+        <span>Countdown</span>
+        <span className="monitor-sub">{countdownLeft ? `${countdownLeft} left, on the TVs` : 'On the audience screen'}</span>
       </div>
       <div className="timer-row">
         <div className="segmented small">
@@ -70,20 +75,23 @@ export function TimersPanel(): ReactNode {
         ) : (
           <input type="time" value={until} onChange={(e) => setUntil(e.target.value)} aria-label="Count down until" />
         )}
+        <span className="timer-spacer" />
         {live.countdown ? (
           <button className="secondary" onClick={() => patch({ countdown: null })}>
+            <Icon name="stop" size={12} />
             Stop
           </button>
         ) : (
-          <button className="send-live" onClick={startCountdown}>
+          <button className="send-live tall" onClick={startCountdown}>
+            <Icon name="play" size={12} />
             Start
           </button>
         )}
       </div>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Line above the numbers (optional)" aria-label="Countdown title" />
 
-      <div className="monitor-head">
-        <h2>Sermon timer</h2>
+      <div className="dock-sublabel">
+        <span>Sermon timer</span>
         <span className={`monitor-sub timer-reading ${reading?.state ?? ''}`}>{reading ? `${reading.text} on the stage screen` : 'On the stage screen'}</span>
       </div>
       <div className="timer-row">
@@ -104,25 +112,27 @@ export function TimersPanel(): ReactNode {
         </select>
         {running ? (
           <button className="secondary" onClick={() => timer && setTimer({ ...timer, runningSince: null, elapsedMs: timerElapsed(timer) })}>
+            <Icon name="pause" size={12} />
             Pause
           </button>
         ) : (
           <button
-            className="send-live"
+            className="send-live tall"
             onClick={() =>
               setTimer(timer ? { ...timer, runningSince: Date.now() } : { runningSince: Date.now(), elapsedMs: 0, limitMs: limit ? limit * 60_000 : null })
             }
           >
+            <Icon name="play" size={12} />
             {timer && timer.elapsedMs > 0 ? 'Resume' : 'Start'}
           </button>
         )}
-        <button className="secondary" disabled={!timer} onClick={() => timer && setTimer({ ...timer, elapsedMs: 0, runningSince: running ? Date.now() : null })}>
-          Reset
+        <button className="icon-button bordered" disabled={!timer} onClick={() => timer && setTimer({ ...timer, elapsedMs: 0, runningSince: running ? Date.now() : null })} title="Reset" aria-label="Reset">
+          <Icon name="reset" size={14} />
         </button>
-        <button className="secondary quiet" disabled={!timer} onClick={() => setTimer(null)} title="Take the timer off the stage screen">
-          Hide
+        <button className="icon-button" disabled={!timer} onClick={() => setTimer(null)} title="Hide: take the timer off the stage screen" aria-label="Hide">
+          <Icon name="hide" size={14} />
         </button>
       </div>
-    </div>
+    </DockSection>
   )
 }

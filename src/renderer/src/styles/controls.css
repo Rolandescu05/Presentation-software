@@ -1,0 +1,284 @@
+/*
+ * Shared controls: one height, one radius and the same hover and pressed
+ * states for every button, field and toggle in the operator window.
+ * Loaded after the workspace styles so it wins over older one-off rules.
+ */
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 16px;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0 4px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  color: var(--text-3);
+  margin-left: 6px;
+}
+
+/* Fields */
+
+input,
+select,
+textarea {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  min-width: 0;
+  font-size: var(--fs-md);
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='color']),
+select {
+  height: var(--control-h);
+}
+
+textarea {
+  padding: 6px 8px;
+  resize: vertical;
+  font-family: var(--font-slide);
+  line-height: 1.45;
+}
+
+input:hover:not(:disabled):not([type='range']),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--preview);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(201, 206, 212, 0.18);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-3);
+}
+
+select {
+  padding-right: 4px;
+  cursor: pointer;
+}
+
+input[type='range'] {
+  accent-color: var(--preview);
+  padding: 0;
+  border: none;
+  background: transparent;
+  height: auto;
+}
+
+input[type='color'] {
+  width: 32px;
+  height: var(--control-h);
+  padding: 2px;
+  cursor: pointer;
+}
+
+/* Buttons */
+
+.secondary,
+.primary,
+.danger-button,
+.inline-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--control-h);
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.secondary,
+.inline-form button {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.secondary svg {
+  color: var(--text-2);
+}
+
+.secondary:not(:disabled):hover,
+.inline-form button:not(:disabled):hover {
+  background: var(--surface-3);
+  border-color: var(--line-strong);
+}
+
+.secondary:not(:disabled):active,
+.inline-form button:not(:disabled):active {
+  background: var(--surface-4);
+}
+
+.secondary.quiet,
+.inline-form button.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+.secondary.quiet:not(:disabled):hover,
+.inline-form button.quiet:not(:disabled):hover {
+  background: var(--hover);
+  border-color: transparent;
+  color: var(--text);
+}
+
+.primary {
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+  font-weight: 600;
+}
+
+.primary kbd {
+  border-color: rgba(23, 25, 28, 0.3);
+  color: inherit;
+}
+
+.primary:not(:disabled):hover {
+  background: #fff;
+  border-color: #fff;
+}
+
+.primary:not(:disabled):active {
+  background: var(--preview);
+}
+
+.danger-button {
+  background: var(--danger);
+  color: #1d0d0a;
+  border: 1px solid var(--danger);
+  font-weight: 600;
+}
+
+.danger-button:not(:disabled):hover {
+  background: #ee8b80;
+}
+
+.icon-button {
+  width: var(--control-h);
+  height: var(--control-h);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.icon-button:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.icon-button:not(:disabled):active {
+  background: var(--press);
+}
+
+.icon-button.bordered {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.link-button {
+  border: none;
+  background: none;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 3px;
+  font-size: var(--fs-sm);
+  padding: 0;
+}
+
+.link-button:hover {
+  color: var(--text);
+}
+
+/* Segmented toggles: a sunken track with the chosen option raised. */
+
+.segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  overflow: visible;
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: calc(var(--control-h) - 6px);
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.segmented button + button {
+  border-left: none;
+}
+
+.segmented button:not(.on):not(:disabled):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.segmented button.on {
+  background: var(--surface-4);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.segmented.small button {
+  height: calc(var(--control-h-sm) - 6px);
+  padding: 0 8px;
+  font-size: var(--fs-xs);
+}
+
+/* Toolbars: a row of controls with a little air between groups. */
+
+.toolbar-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 2px;
+  background: var(--line);
+}

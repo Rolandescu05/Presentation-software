@@ -4,7 +4,7 @@
 
 .service-panel {
   position: relative;
-  width: 272px;
+  width: 260px;
   height: 100%;
   overflow: hidden;
   border-left: 1px solid var(--line-soft);
@@ -34,8 +34,8 @@
 }
 
 .service-expand-arrow {
-  font-size: 17px;
-  line-height: 1;
+  display: grid;
+  place-items: center;
 }
 
 .service-expand-label {
@@ -57,14 +57,17 @@
   gap: 4px;
 }
 
+.service-actions {
+  margin-right: -4px;
+}
+
 .service-actions .icon-button {
   width: 26px;
   height: 26px;
-  font-size: 15px;
 }
 
 .service-title {
-  padding: 0 14px 10px;
+  padding: 0 var(--sp-3) var(--sp-2);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -175,20 +178,20 @@
 .service-item {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
-  padding: 6px 8px 6px 6px;
+  padding: 5px 8px 5px 4px;
   border: none;
   border-radius: var(--radius-md);
   background: transparent;
   text-align: left;
   color: var(--text-2);
   box-shadow: inset 2px 0 0 transparent;
-  transition: background 100ms ease;
+  transition: background var(--t-fast) var(--ease);
 }
 
 .service-item:hover {
-  background: var(--surface-2);
+  background: var(--hover);
   color: var(--text);
 }
 
@@ -235,10 +238,10 @@
 .service-icon {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   flex: none;
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--surface-2);
   color: var(--text-2);
 }
@@ -276,7 +279,7 @@
 }
 
 .service-item-sub {
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   line-height: 1.35;
 }
@@ -291,8 +294,8 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--live);
-  color: #22180a;
-  font-size: 10.5px;
+  color: var(--text-on-live);
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -316,7 +319,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 650;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -335,9 +338,9 @@
 }
 
 .service-empty {
-  margin: 4px 14px 14px;
-  padding: 16px;
-  border: 1.5px dashed var(--line);
+  margin: var(--sp-2) var(--sp-3) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px dashed var(--line-strong);
   border-radius: var(--radius-lg);
   color: var(--text-3);
   font-size: var(--fs-sm);
@@ -354,8 +357,8 @@
 }
 
 .service-hint {
-  padding: 6px 14px 10px;
-  font-size: 11.5px;
+  padding: 6px var(--sp-3) 8px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
   border-top: 1px solid var(--line-soft);
 }
@@ -379,12 +382,4 @@
   margin-right: auto;
   color: var(--text-3);
   font-size: var(--fs-sm);
-}
-
-/* Quick text, under the monitors */
-
-.quick-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }

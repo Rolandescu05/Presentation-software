@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { AudienceScreen, AudienceSlide } from '../components/AudienceSlide'
+import { DockSection } from '../components/DockSection'
+import { Icon } from '../components/Icon'
 import { Scaled } from '../components/Scaled'
 import { toast } from '../components/Dialogs'
 import { StageScreen } from '../components/StageScreen'
@@ -24,6 +26,7 @@ export function MonitorPanel(): ReactNode {
         <div className="monitor-head">
           <h2>Preview</h2>
           <button className="send-live" disabled={!previewSlide} onClick={sendPreviewLive}>
+            <Icon name="send" size={13} />
             Send live <kbd>Enter</kbd>
           </button>
         </div>
@@ -50,6 +53,14 @@ export function MonitorPanel(): ReactNode {
         <Scaled className="monitor-canvas stage-mini">
           <StageScreen live={live} />
         </Scaled>
+      </div>
+
+      <DockSection
+        id="stage-message"
+        title="Stage message"
+        summary={live.stageMessage ? `Showing: ${live.stageMessage}` : undefined}
+        active={!!live.stageMessage}
+      >
         <form
           className="inline-form"
           onSubmit={(e) => {
@@ -92,15 +103,11 @@ export function MonitorPanel(): ReactNode {
             </button>
           ))}
         </div>
-      </div>
+      </DockSection>
 
       <TimersPanel />
 
-      <div className="monitor quick">
-        <div className="monitor-head">
-          <h2>Quick text</h2>
-          <span className="monitor-sub">A blank line starts a new slide</span>
-        </div>
+      <DockSection id="quick-text" title="Quick text" summary="A blank line starts a new slide" defaultOpen={false} className="quick">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -121,11 +128,12 @@ export function MonitorPanel(): ReactNode {
           >
             Add to service
           </button>
-          <button className="send-live" disabled={!text.trim()} onClick={() => sendText(text)}>
+          <button className="send-live tall" disabled={!text.trim()} onClick={() => sendText(text)}>
+            <Icon name="send" size={13} />
             Send live
           </button>
         </div>
-      </div>
+      </DockSection>
     </aside>
   )
 }

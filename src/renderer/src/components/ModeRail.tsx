@@ -18,10 +18,11 @@ export function ModeRail(): ReactNode {
     <button
       key={id}
       className={`rail-button ${mode === id ? 'active' : ''}`}
+      title={label}
       onClick={() => setMode(id)}
       aria-current={mode === id ? 'page' : undefined}
     >
-      <Icon name={id} size={22} />
+      <Icon name={id} size={19} />
       <span>{label}</span>
       {id === 'songs' && unsaved && <span className="rail-dot" title="Unsaved song changes" />}
     </button>
