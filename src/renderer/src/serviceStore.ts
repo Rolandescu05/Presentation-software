@@ -1,0 +1,326 @@
+import { create } from 'zustand'
+import {
+  insertItems,
+  moveItem,
+  neighbourWithSlides,
+  nextSunday,
+  type Service,
+  type ServiceItem,
+  type ServiceSummary,
+  type SongItem
+} from '@shared/service'
+import { buildSongSlides, buildTextSlides } from '@shared/slides'
+import type { Slide, Song } from '@shared/types'
+import { confirmDialog, toast } from './components/Dialogs'
+import { setServiceNeighbour, useApp, type Item } from './store'
+
+type SaveStatus = 'saved' | 'saving' | 'error'
+
+interface ServiceState {
+  service: Service | null
+  /** Saved services, newest first, for the Open menu. */
+  list: ServiceSummary[]
+  status: SaveStatus
+
+  load(): Promise<void>
+  refreshList(): Promise<void>
+  /** Add items before `index`, or at the end. */
+  add(items: ServiceItem[], index?: number | null): void
+  move(from: number, to: number): void
+  remove(id: string): void
+  update(id: string, patch: Partial<ServiceItem>): void
+  setInfo(info: { name?: string; date?: string }): void
+  create(): Promise<void>
+  open(id: string): Promise<void>
+  removeService(): Promise<void>
+  exportFile(): Promise<void>
+  importFile(): Promise<void>
+  /** Put an item's slides on the grid. */
+  show(id: string): Promise<boolean>
+  /** Show an item and send its first slide live. */
+  goLive(id: string): Promise<void>
+  /** Ctrl+Down / Ctrl+Up: show the next or previous item with slides. */
+  showNeighbour(delta: 1 | -1): Promise<void>
+  /** Write any pending change now. */
+  flush(): Promise<void>
+}
+
+const newId = (): string => crypto.randomUUID()
+
+function blankService(): Service {
+  return { id: newId(), name: 'Sunday service', date: nextSunday(), items: [], updatedAt: '' }
+}
+
+export function songItem(song: { id: string; title: string }, arrangementId: string | null = null): SongItem {
+  return { id: newId(), kind: 'song', songId: song.id, title: song.title, arrangementId, note: '' }
+}
+
+export function textItem(title: string, text: string): ServiceItem {
+  return { id: newId(), kind: 'text', title: title.trim() || 'Slides', text, note: '' }
+}
+
+export function headingItem(title: string): ServiceItem {
+  return { id: newId(), kind: 'heading', title: title.trim() || 'Heading', note: '' }
+}
+
+export function scriptureItem(title: string, slides: Slide[]): ServiceItem {
+  return { id: newId(), kind: 'scripture', title, slides, note: '' }
+}
+
+/** Slides for a text item, with ids that stay the same each time it is opened. */
+export function textSlides(item: { id: string; title: string; text: string }): Slide[] {
+  return buildTextSlides(item.text).map((s, i) => ({ ...s, id: `service:${item.id}:${i}`, label: item.title }))
+}
+
+interface Resolved {
+  item: Item
+  song: Song | null
+  arrangementId: string | null
+}
+
+/** Turns a service item into slides, fetching songs from the library. Null if its song was deleted. */
+async function resolve(entry: ServiceItem): Promise<Resolved | null> {
+  switch (entry.kind) {
+    case 'song': {
+      const song = await window.api.getSong(entry.songId)
+      if (!song) return null
+      const arrangementId = song.arrangements.some((a) => a.id === entry.arrangementId) ? entry.arrangementId : null
+      return {
+        item: { id: song.id, title: song.title, slides: buildSongSlides(song, { arrangementId }), serviceItemId: entry.id },
+        song,
+        arrangementId
+      }
+    }
+    case 'scripture':
+      return {
+        item: { id: `service:${entry.id}`, title: entry.title, slides: entry.slides, serviceItemId: entry.id },
+        song: null,
+        arrangementId: null
+      }
+    case 'text':
+      return {
+        item: { id: `service:${entry.id}`, title: entry.title, slides: textSlides(entry), serviceItemId: entry.id },
+        song: null,
+        arrangementId: null
+      }
+    case 'heading':
+      return {
+        item: { id: `service:${entry.id}`, title: entry.title, slides: [], serviceItemId: entry.id },
+        song: null,
+        arrangementId: null
+      }
+  }
+}
+
+let loadOnce: Promise<void> | null = null
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+let saving: Promise<void> = Promise.resolve()
+
+export const useService = create<ServiceState>((set, get) => {
+  /** Change the open service and save it shortly after, so a burst of edits is one write. */
+  const change = (fn: (s: Service) => Service): void => {
+    const current = get().service
+    if (!current) return
+    set({ service: fn(current), status: 'saving' })
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => void get().flush(), 400)
+  }
+
+  const switchTo = async (service: Service): Promise<void> => {
+    await get().flush()
+    set({ service, status: 'saved' })
+    await window.api.setCurrentServiceId(service.id)
+    await get().refreshList()
+  }
+
+  return {
+    service: null,
+    list: [],
+    status: 'saved',
+
+    load() {
+      // React runs effects twice in development; load (and maybe create) only once.
+      loadOnce ??= (async () => {
+        const id = await window.api.getCurrentServiceId()
+        const saved = id ? await window.api.getService(id) : null
+        const list = await window.api.listServices()
+        const service = saved ?? (list[0] ? await window.api.getService(list[0].id) : null)
+        if (service) {
+          set({ service, list, status: 'saved' })
+          await window.api.setCurrentServiceId(service.id)
+        } else {
+          // First run: start an empty service for the coming Sunday.
+          const created = await window.api.saveService(blankService())
+          await window.api.setCurrentServiceId(created.id)
+          set({ service: created, list: await window.api.listServices(), status: 'saved' })
+        }
+      })()
+      return loadOnce
+    },
+
+    async refreshList() {
+      set({ list: await window.api.listServices() })
+    },
+
+    add(items, index = null) {
+      if (items.length === 0) return
+      change((s) => ({ ...s, items: insertItems(s.items, index, items) }))
+    },
+
+    move(from, to) {
+      change((s) => ({ ...s, items: moveItem(s.items, from, to) }))
+    },
+
+    remove(id) {
+      change((s) => ({ ...s, items: s.items.filter((i) => i.id !== id) }))
+      const app = useApp.getState()
+      if (app.selected?.serviceItemId === id) useApp.setState({ selected: { ...app.selected, serviceItemId: undefined } })
+    },
+
+    update(id, patch) {
+      change((s) => ({
+        ...s,
+        items: s.items.map((i) => (i.id === id ? ({ ...i, ...patch, id, kind: i.kind } as ServiceItem) : i))
+      }))
+      // Keep the grid in step when the item on it changes.
+      const entry = get().service?.items.find((i) => i.id === id)
+      const app = useApp.getState()
+      if (entry && app.selected?.serviceItemId === id && entry.kind !== 'song') {
+        void resolve(entry).then((r) => r && app.showItem(r.item))
+      }
+    },
+
+    setInfo(info) {
+      change((s) => ({ ...s, ...info }))
+    },
+
+    async create() {
+      const created = await window.api.saveService(blankService())
+      await switchTo(created)
+    },
+
+    async open(id) {
+      if (id === get().service?.id) return
+      const service = await window.api.getService(id)
+      if (service) await switchTo(service)
+    },
+
+    async removeService() {
+      const service = get().service
+      if (!service) return
+      const answer = await confirmDialog({
+        title: `Delete “${service.name}”?`,
+        body: 'The order of service is removed. Songs stay in the library. This cannot be undone.',
+        confirmLabel: 'Delete service',
+        danger: true
+      })
+      if (answer !== 'confirm') return
+      clearTimeout(saveTimer)
+      await saving
+      await window.api.deleteService(service.id)
+      const list = await window.api.listServices()
+      const next = list[0] ? await window.api.getService(list[0].id) : await window.api.saveService(blankService())
+      set({ service: null })
+      if (next) await switchTo(next)
+      toast(`Deleted “${service.name}”`)
+    },
+
+    async exportFile() {
+      const service = get().service
+      if (!service) return
+      await get().flush()
+      if (await window.api.exportService(service.id)) toast(`Saved “${service.name}” to a file`)
+    },
+
+    async importFile() {
+      await get().flush()
+      const result = await window.api.importService()
+      if (!result.ok) {
+        if (result.error) toast(result.error)
+        return
+      }
+      await switchTo(result.service)
+      if (result.addedSongs) await useApp.getState().refreshLibrary()
+      toast(
+        result.addedSongs
+          ? `Opened “${result.service.name}” and added ${result.addedSongs} new ${result.addedSongs === 1 ? 'song' : 'songs'} to the library`
+          : `Opened “${result.service.name}”`
+      )
+    },
+
+    async show(id) {
+      const entry = get().service?.items.find((i) => i.id === id)
+      if (!entry) return false
+      const resolved = await resolve(entry)
+      if (!resolved) {
+        toast(`“${entry.title}” is no longer in the library`)
+        return false
+      }
+      const app = useApp.getState()
+      if (app.mode !== 'present') app.setMode('present')
+      app.showItem(resolved.item, resolved.song, resolved.arrangementId)
+      return true
+    },
+
+    async goLive(id) {
+      if (!(await get().show(id))) return
+      const app = useApp.getState()
+      if (app.selected?.slides.length) app.goLive(0)
+    },
+
+    async showNeighbour(delta) {
+      const items = get().service?.items ?? []
+      const current = useApp.getState().selected?.serviceItemId
+      const index = current ? items.findIndex((i) => i.id === current) : -1
+      const next = neighbourWithSlides(items, index === -1 && delta === -1 ? items.length : index, delta)
+      if (next !== null) await get().show(items[next].id)
+    },
+
+    async flush() {
+      clearTimeout(saveTimer)
+      const service = get().service
+      if (!service || get().status !== 'saving') return saving
+      saving = saving
+        .then(async () => {
+          await window.api.saveService(service)
+          // A newer change may have come in while saving; it schedules its own write.
+          if (get().service === service) set({ status: 'saved' })
+          void get().refreshList()
+        })
+        .catch(() => set({ status: 'error' }))
+      return saving
+    }
+  }
+})
+
+setServiceNeighbour(async (serviceItemId, delta) => {
+  const items = useService.getState().service?.items ?? []
+  const index = items.findIndex((i) => i.id === serviceItemId)
+  if (index === -1) return null
+  const next = neighbourWithSlides(items, index, delta)
+  if (next === null) return null
+  const resolved = await resolve(items[next])
+  return resolved && resolved.item.slides.length ? resolved : null
+})
+
+/**
+ * Adds whatever is on the slide grid to the service: the song (with the
+ * arrangement chosen) or the Bible passage as it looks now.
+ */
+export function addSelectionToService(index: number | null = null): boolean {
+  const { selected, song, arrangementId } = useApp.getState()
+  if (!selected || selected.slides.length === 0) return false
+  const existing = useService.getState().service?.items.find((i) => i.id === selected.serviceItemId)
+  const entry: ServiceItem =
+    song && song.id === selected.id
+      ? songItem(song, arrangementId)
+      : existing
+        ? { ...existing, id: newId() }
+        : scriptureItem(selected.title, selected.slides)
+  useService.getState().add([entry], index)
+  toast(`Added “${entry.title}” to the service`)
+  return true
+}
+
+// Save before the window closes, so the last change is never lost.
+window.addEventListener('beforeunload', () => void useService.getState().flush())

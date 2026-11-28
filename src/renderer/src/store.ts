@@ -18,10 +18,22 @@ export type Mode = 'present' | 'songs' | 'bible' | 'slides' | 'settings'
 export type EditorTab = 'lyrics' | 'chords' | 'arrangement' | 'appearance' | 'details'
 
 /** The item whose slides are on the grid or on the outputs. */
-interface Item {
+export interface Item {
   id: string
   title: string
   slides: Slide[]
+  /** Set when the item was opened from the service, so the panel can mark it. */
+  serviceItemId?: string
+}
+
+/**
+ * Set by the service store: the item before or after a service item, ready to
+ * show. Lets the arrow keys carry on from one item of the service to the next.
+ */
+type ServiceNeighbour = (serviceItemId: string, delta: 1 | -1) => Promise<{ item: Item; song: Song | null; arrangementId: string | null } | null>
+let serviceNeighbour: ServiceNeighbour | null = null
+export function setServiceNeighbour(fn: ServiceNeighbour): void {
+  serviceNeighbour = fn
 }
 
 interface State {
@@ -59,6 +71,8 @@ interface State {
   copyStyle(style: SongStyle): void
   init(): Promise<void>
   selectSong(id: string): Promise<void>
+  /** Put any item on the grid, e.g. from the service. */
+  showItem(item: Item, song?: Song | null, arrangementId?: string | null): void
   preview(index: number): void
   goLive(index: number, item?: Item): void
   sendPreviewLive(): void
@@ -108,7 +122,8 @@ export const useApp = create<State>((set, get) => ({
   setArrangement(id) {
     const { song } = get()
     set({ arrangementId: id })
-    if (song) set({ selected: { id: song.id, title: song.title, slides: buildSongSlides(song, { arrangementId: id }) }, previewIndex: null })
+    const serviceItemId = get().selected?.serviceItemId
+    if (song) set({ selected: { id: song.id, title: song.title, slides: buildSongSlides(song, { arrangementId: id }), serviceItemId }, previewIndex: null })
   },
 
   async songSaved(song) {
@@ -119,11 +134,15 @@ export const useApp = create<State>((set, get) => ({
       set({
         song,
         arrangementId: keep,
-        selected: { id: song.id, title: song.title, slides: buildSongSlides(song, { arrangementId: keep }) }
+        selected: { ...selected, title: song.title, slides: buildSongSlides(song, { arrangementId: keep }) }
       })
     }
     // The live song keeps its place; the next step uses the new slides.
-    if (liveItem?.id === song.id) set({ liveItem: { id: song.id, title: song.title, slides: buildSongSlides(song) } })
+    if (liveItem?.id === song.id) {
+      const sameAsGrid = get().selected?.id === song.id && get().selected?.serviceItemId === liveItem.serviceItemId
+      const slides = sameAsGrid ? get().selected!.slides : buildSongSlides(song)
+      set({ liveItem: { ...liveItem, title: song.title, slides } })
+    }
   },
 
   async songDeleted(id) {
@@ -165,6 +184,10 @@ export const useApp = create<State>((set, get) => ({
     })
   },
 
+  showItem(item, song = null, arrangementId = null) {
+    set({ selected: item, song: song ?? get().song, arrangementId: song ? arrangementId : get().arrangementId, previewIndex: item.slides.length ? 0 : null })
+  },
+
   preview: (index) => set({ previewIndex: index }),
 
   goLive(index, item) {
@@ -192,6 +215,16 @@ export const useApp = create<State>((set, get) => ({
     if (liveItem && liveIndex !== null) {
       const next = liveIndex + delta
       if (next >= 0 && next < liveItem.slides.length) get().goLive(next, liveItem)
+      else if (liveItem.serviceItemId && serviceNeighbour) {
+        // Past the end of a service item: carry on with the next one, as the service runs.
+        const from = liveItem.serviceItemId
+        void serviceNeighbour(from, delta).then((found) => {
+          if (!found || get().liveItem?.serviceItemId !== from) return
+          get().showItem(found.item, found.song, found.arrangementId)
+          get().goLive(delta === 1 ? 0 : found.item.slides.length - 1, found.item)
+          set({ previewIndex: delta === 1 ? 0 : found.item.slides.length - 1 })
+        })
+      }
       return
     }
     // Nothing live yet: start the item on the grid from the preview or the top.

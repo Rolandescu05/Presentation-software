@@ -4,6 +4,7 @@ import { formatRanges, referenceFromVerses } from '@shared/bible/reference'
 import { MAX_PARALLEL, type Translation } from '@shared/bible/types'
 import { AudienceSlide } from '../components/AudienceSlide'
 import { Scaled } from '../components/Scaled'
+import { addSelectionToService } from '../serviceStore'
 import { useApp } from '../store'
 import { MonitorPanel } from '../workspaces/MonitorPanel'
 import { bookGroups, useBible } from './bible-store'
@@ -322,6 +323,11 @@ function SlideStrip(): ReactNode {
     <div className="slide-strip">
       <div className="strip-head">
         <h2>{isBible && item ? item.title : 'Slides'}</h2>
+        {isBible && item && (
+          <button className="secondary small" onClick={() => addSelectionToService()} title="Keep this passage in the service, as it looks now">
+            Add to service
+          </button>
+        )}
         {count > 1 && (
           <div className="segmented" role="group" aria-label="Layout">
             <button className={prefs.layout === 'columns' ? 'on' : ''} onClick={() => void setPrefs({ layout: 'columns' })}>

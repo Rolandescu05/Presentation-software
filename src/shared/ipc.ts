@@ -1,3 +1,4 @@
+import type { Service, ServiceSummary } from './service'
 import type { DisplayInfo, Folder, Library, LivePatch, LiveState, OutputConfig, OutputStatus, Song } from './types'
 
 /** IPC channel names, shared by main, preload and renderer. */
@@ -23,6 +24,14 @@ export const IPC = {
   liveGet: 'live:get',
   livePatch: 'live:patch',
   liveChanged: 'live:changed',
+  servicesList: 'services:list',
+  serviceGet: 'service:get',
+  serviceSave: 'service:save',
+  serviceDelete: 'service:delete',
+  serviceExport: 'service:export',
+  serviceImport: 'service:import',
+  serviceCurrentGet: 'service:current-get',
+  serviceCurrentSet: 'service:current-set',
   appInfo: 'app:info'
 } as const
 
@@ -60,7 +69,24 @@ export interface OperatorApi {
   patchLive(patch: LivePatch): Promise<LiveState>
   onLiveChanged(listener: (state: LiveState) => void): () => void
   onDisplaysChanged(listener: (displays: DisplayInfo[], status: OutputStatus[]) => void): () => void
+  listServices(): Promise<ServiceSummary[]>
+  getService(id: string): Promise<Service | null>
+  /** Create or update a service; returns it as saved. */
+  saveService(service: Service): Promise<Service>
+  deleteService(id: string): Promise<void>
+  /** The service that was open last time, if any. */
+  getCurrentServiceId(): Promise<string | null>
+  setCurrentServiceId(id: string): Promise<void>
+  /** Ask where to save, then write a .vservice file with the service and its songs. False when cancelled. */
+  exportService(id: string): Promise<boolean>
+  /** Ask for a .vservice file, add its songs that are missing, and save it as a new service. */
+  importService(): Promise<ServiceImportResult>
 }
+
+export type ServiceImportResult =
+  | { ok: true; service: Service; addedSongs: number }
+  /** error is null when the operator closed the file dialog. */
+  | { ok: false; error: string | null }
 
 /** The smaller API the output windows get: they only listen and render. */
 export interface OutputApi {

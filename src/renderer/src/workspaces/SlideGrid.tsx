@@ -3,6 +3,7 @@ import { sectionColour } from '@shared/sections'
 import { AudienceSlide } from '../components/AudienceSlide'
 import { openMenuAt } from '../components/ContextMenu'
 import { Scaled } from '../components/Scaled'
+import { addSelectionToService, useService } from '../serviceStore'
 import { useApp } from '../store'
 
 export function SlideGrid(): ReactNode {
@@ -20,7 +21,7 @@ export function SlideGrid(): ReactNode {
   if (!selected) {
     return (
       <section className="grid-area empty">
-        <p>Pick a song from the library to see its slides.</p>
+        <p>Pick a song from the library or an item from the service to see its slides.</p>
       </section>
     )
   }
@@ -43,7 +44,17 @@ export function SlideGrid(): ReactNode {
           {song && song.id === selected.id && song.arrangements.length > 1 && (
             <label className="inline-field">
               <span>Arrangement</span>
-              <select value={arrangementId ?? song.arrangements[0].id} onChange={(e) => setArrangement(e.target.value)}>
+              <select
+                value={arrangementId ?? song.arrangements[0].id}
+                onChange={(e) => {
+                  setArrangement(e.target.value)
+                  // The service remembers which arrangement to sing.
+                  if (selected.serviceItemId) {
+                    const first = song.arrangements[0].id === e.target.value
+                    useService.getState().update(selected.serviceItemId, { arrangementId: first ? null : e.target.value })
+                  }
+                }}
+              >
                 {song.arrangements.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -51,6 +62,11 @@ export function SlideGrid(): ReactNode {
                 ))}
               </select>
             </label>
+          )}
+          {selected.slides.length > 0 && !selected.serviceItemId && (
+            <button className="secondary" onClick={() => addSelectionToService()} title="Add to the end of the service">
+              Add to service
+            </button>
           )}
           {song && song.id === selected.id && (
             <button className="secondary" onClick={() => openEditor(song.id, 'lyrics')} title="Open this song in the editor">
@@ -75,6 +91,7 @@ export function SlideGrid(): ReactNode {
                   e.preventDefault()
                   openMenuAt(e, [
                     { label: 'Go live', hint: 'Double-click', onSelect: () => goLive(i) },
+                    { label: 'Add song to service', onSelect: () => addSelectionToService() },
                     'divider',
                     { label: 'Edit lyrics…', onSelect: () => openEditor(song.id, 'lyrics') },
                     { label: 'Edit chords…', onSelect: () => openEditor(song.id, 'chords') },

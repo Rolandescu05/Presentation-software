@@ -29,6 +29,14 @@ const api: OperatorApi = {
     ipcRenderer.on(IPC.liveChanged, handler)
     return () => ipcRenderer.removeListener(IPC.liveChanged, handler)
   },
+  listServices: () => ipcRenderer.invoke(IPC.servicesList),
+  getService: (id) => ipcRenderer.invoke(IPC.serviceGet, id),
+  saveService: (service) => ipcRenderer.invoke(IPC.serviceSave, service),
+  deleteService: (id) => ipcRenderer.invoke(IPC.serviceDelete, id),
+  getCurrentServiceId: () => ipcRenderer.invoke(IPC.serviceCurrentGet),
+  setCurrentServiceId: (id) => ipcRenderer.invoke(IPC.serviceCurrentSet, id),
+  exportService: (id) => ipcRenderer.invoke(IPC.serviceExport, id),
+  importService: () => ipcRenderer.invoke(IPC.serviceImport),
   onDisplaysChanged: (listener) => {
     const handler = (_e: IpcRendererEvent, displays: DisplayInfo[], status: OutputStatus[]): void =>
       listener(displays, status)

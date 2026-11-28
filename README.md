@@ -146,12 +146,37 @@ Keyboard shortcuts (they work whenever you are not typing in a field):
 | `Enter` | Send the previewed slide live |
 | `Esc` | Clear the text, keep the background (press again to bring it back) |
 | `Shift+Esc` | Clear everything |
+| `Ctrl+↓` `Ctrl+↑` | Next / previous item of the service, on the grid |
 | `B` | Black screen on/off |
 | `L` | Logo / welcome screen on/off |
 
 Presentation remotes (clickers) send Page Up and Page Down, so they work too.
 
 If a song has more than one arrangement, pick it from the **Arrangement** list above the slides. **Edit song** opens it in the editor.
+
+## Planning the service
+
+The **Service** panel sits above the Library in Present. It holds the order of the meeting, top to bottom, and saves itself after every change.
+
+Adding things:
+
+- **Drag a song** from the Library into the Service, between any two items.
+- Or **right-click a song** and choose **Add to service**. The **Add to service** button above the slides adds whatever is on the grid.
+- **Bible passages:** in **Bible**, pick the verses and press **Add to service** above the slides. The passage is kept as it looks then, in every translation shown.
+- **Custom slides** (announcements, a prayer list): the **+** button in the Service panel. A blank line starts a new slide. Quick text also has an **Add to service** button.
+- **Headings** such as *Worship*, *Sermon* or *Communion* group the order. They have no slides.
+
+Running it:
+
+- **Click** an item to put its slides on the grid. **Double-click** it, or press **Enter** on it, to send its first slide live. The live item has a gold bar.
+- At the last slide of an item, **→** carries straight on with the next item, so a clicker can run the whole service. **←** at the first slide goes back to the previous one.
+- **Ctrl+↓** and **Ctrl+↑** show the next or previous item on the grid without sending anything live.
+- Drag items to reorder them, or use **Alt+↑** and **Alt+↓**. **Delete** removes the selected item.
+- Right-click an item for the rest: arrangement for a song, a note for the operator, rename, duplicate, insert above, remove.
+
+Songs in the service are read from the library each time, so a correction made in the editor shows up in the service too.
+
+The **⋯** button holds **New service**, **Open service** (every saved service, newest first), **Save to file** and **Open from file**. A `.vservice` file contains the order and every song it uses, so it opens on another computer even if that library does not have the songs yet: they are added to it.
 
 ## Editing songs
 
@@ -248,7 +273,7 @@ Verses are matched by chapter and verse number. A few books are numbered differe
 
 ## Where the data lives
 
-The library and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures are copied into the `media` folder next to it, and imported Bibles are kept in `bibles.sqlite`. Copy all of them to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
+The library, services and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures are copied into the `media` folder next to it, and imported Bibles are kept in `bibles.sqlite`. Copy all of them to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
 
 ---
 
@@ -263,7 +288,7 @@ src/
     outputs.ts     Opens Audience and Stage windows on the chosen monitors
     displays.ts    Lists monitors and finds them again after a reconnect
     live.ts        The live state: what is on the screens right now
-    db/            SQLite: migrations, demo content, queries
+    db/            SQLite: migrations, demo content, queries (songs, services)
     bible/         Bible database (bibles.sqlite) and importers for Zefania, OSIS, USFM, OpenSong
   preload/         The safe bridge between the windows and the main process
   shared/          Code used everywhere: types, chord parsing, slide building
@@ -277,6 +302,7 @@ src/
       workspaces/  Present, Settings › Screens, and the later-phase placeholders
       styles/      Design tokens and CSS
       store.ts     Control window state (zustand)
+      serviceStore.ts  The open service: items, saving, going live from it
 tests/             Automated tests (vitest)
 ```
 

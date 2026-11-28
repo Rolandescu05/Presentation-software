@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { useMenu } from './components/ContextMenu'
+import { toast } from './components/Dialogs'
+import { useService } from './serviceStore'
 import { useApp } from './store'
 
 const useMenuOpen = (): boolean => useMenu.getState().open !== null
@@ -24,7 +26,12 @@ export function useShortcuts(): void {
         const key = e.key.toLowerCase()
         if (key === 'n') app.openEditor(null, 'lyrics')
         else if (key === 'i') app.openImport()
-        else return
+        else if (key === 'arrowdown' && app.mode === 'present') void useService.getState().showNeighbour(1)
+        else if (key === 'arrowup' && app.mode === 'present') void useService.getState().showNeighbour(-1)
+        else if (key === 's' && app.mode !== 'songs') {
+          // The service saves itself; Ctrl+S just makes sure, out of habit.
+          void useService.getState().flush().then(() => toast('Service saved'))
+        } else return
         e.preventDefault()
         return
       }

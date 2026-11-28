@@ -236,7 +236,7 @@ textarea {
 
 .present {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr) 380px;
+  grid-template-columns: 288px minmax(0, 1fr) 380px;
   height: 100%;
 }
 
