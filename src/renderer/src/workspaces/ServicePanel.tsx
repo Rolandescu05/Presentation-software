@@ -143,9 +143,16 @@ export function ServicePanel(): ReactNode {
   if (collapsed) {
     return (
       <section className="service-panel collapsed" aria-label="Service">
-        <button className="service-expand" onClick={() => setCollapsed(false)} title="Show the service" aria-label="Show the service">
+        <button
+          className="service-expand"
+          onClick={() => setCollapsed(false)}
+          title="Show the service"
+          aria-label="Show the service"
+        >
           <span className="service-expand-arrow">›</span>
-          <span className="service-expand-label">Service{service ? ` · ${service.items.filter((i) => i.kind !== 'heading').length}` : ''}</span>
+          <span className="service-expand-label">
+            Service{service ? ` · ${service.items.filter((i) => i.kind !== 'heading').length}` : ''}
+          </span>
         </button>
       </section>
     )
