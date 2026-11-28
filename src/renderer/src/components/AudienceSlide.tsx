@@ -31,7 +31,7 @@ function SlideText({ slide, theme }: SlideTextProps): ReactNode {
   )
 }
 
-/** One slide as the audience sees it, on the 1920x1080 canvas. Chords are always stripped. */
+/** One slide as the audience sees it, on the 1920x1080 canvas: lyrics only, chords always stripped. */
 interface AudienceSlideProps {
   slide: Slide | null
   theme?: SlideTheme
@@ -44,11 +44,6 @@ export function AudienceSlide({ slide, theme = defaultTheme, background = true }
     <div className="aud" style={background ? { background: theme.background } : undefined}>
       {slide?.scripture && <ScriptureSlide content={slide.scripture} slideId={slide.id} theme={theme} />}
       {slide && !slide.scripture && <SlideText slide={slide} theme={theme} />}
-      {slide?.footer && (
-        <div className="aud-footer" style={{ color: theme.footerColour }}>
-          {slide.footer}
-        </div>
-      )}
     </div>
   )
 }
