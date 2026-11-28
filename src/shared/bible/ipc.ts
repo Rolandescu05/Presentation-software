@@ -19,6 +19,7 @@ export const BIBLE_IPC = {
   remove: 'bible:remove',
   reorder: 'bible:reorder',
   passage: 'bible:passage',
+  verseCounts: 'bible:verse-counts',
   search: 'bible:search',
   getPrefs: 'bible:get-prefs',
   setPrefs: 'bible:set-prefs'
@@ -38,6 +39,8 @@ export interface BibleApi {
   reorder(ids: string[]): Promise<void>
   /** The passage in each translation, in the order given. */
   passage(translationIds: string[], reference: BibleReference): Promise<Passage[]>
+  /** The last verse number of each chapter of a book (index 0 is chapter 1). */
+  verseCounts(translationId: string, book: string): Promise<number[]>
   search(translationId: string, text: string): Promise<SearchHit[]>
   getPrefs(): Promise<BiblePrefs>
   setPrefs(prefs: BiblePrefs): Promise<BiblePrefs>

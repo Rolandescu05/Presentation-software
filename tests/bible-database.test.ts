@@ -4,6 +4,7 @@ import {
   ftsQuery,
   getBiblePrefs,
   getPassage,
+  getVerseCounts,
   listTranslations,
   openBibleDatabase,
   saveTranslation,
@@ -77,6 +78,11 @@ describe('Bible database', () => {
     const r = parseReference('Jn 3,17-4,1; 3,16-17', index, ['hu'])
     if (!r.ok) throw new Error(r.error)
     expect(getPassage(db, hu.id, r.reference).verses.map((v) => `${v.chapter}:${v.verse}`)).toEqual(['3:17', '3:18', '4:1', '3:16'])
+  })
+
+  it('reports the last verse of each chapter for the range pickers', () => {
+    expect(getVerseCounts(db, hu.id, 'John')).toEqual([0, 0, 18, 1])
+    expect(getVerseCounts(db, hu.id, 'Gen')).toEqual([])
   })
 
   it('searches without accents', () => {
