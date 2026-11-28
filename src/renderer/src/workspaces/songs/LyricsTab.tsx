@@ -5,6 +5,7 @@ import { sectionsToText, textToSections } from '@shared/songtext'
 import type { SectionType, Song, SongSection } from '@shared/types'
 import { toast } from '../../components/Dialogs'
 import { newId, nextNumber, useEditor } from '../../editorStore'
+import { Icon } from '../../components/Icon'
 
 const TYPES = Object.keys(SECTION_STYLES) as SectionType[]
 const QUICK: SectionType[] = ['verse', 'chorus', 'prechorus', 'bridge']
@@ -112,10 +113,10 @@ function SectionCard({ section, index, count, focus }: { section: SongSection; i
         </span>
         <div className="section-tools">
           <button className="tool" title="Move up" aria-label="Move up" disabled={index === 0} onClick={() => move(-1)}>
-            ↑
+            <Icon name="up" size={14} />
           </button>
           <button className="tool" title="Move down" aria-label="Move down" disabled={index === count - 1} onClick={() => move(1)}>
-            ↓
+            <Icon name="down" size={14} />
           </button>
           <button
             className="tool"
@@ -130,7 +131,7 @@ function SectionCard({ section, index, count, focus }: { section: SongSection; i
               })
             }
           >
-            ⧉
+            <Icon name="copy" size={13} />
           </button>
           <button
             className="tool danger"
@@ -141,7 +142,7 @@ function SectionCard({ section, index, count, focus }: { section: SongSection; i
               toast(`Removed ${section.label || sectionLabel(section.type, section.number)}. Ctrl+Z brings it back.`)
             }}
           >
-            ×
+            <Icon name="trash" size={13} />
           </button>
         </div>
       </div>

@@ -14,6 +14,7 @@ import { ChordsTab } from './ChordsTab'
 import { DetailsTab } from './DetailsTab'
 import { LyricsTab } from './LyricsTab'
 import { SongPreview } from './SongPreview'
+import { Icon } from '../../components/Icon'
 
 const TABS: { id: EditorTab; label: string }[] = [
   { id: 'lyrics', label: 'Lyrics' },
@@ -144,7 +145,7 @@ function Editor(): ReactNode {
               openMenuAt({ clientX: rect.left - 180, clientY: rect.bottom + 4, currentTarget: e.currentTarget }, songMenu(libSong))
             }}
           >
-            ⋯
+            <Icon name="more" size={16} />
           </button>
         </div>
       </header>

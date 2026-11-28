@@ -23,7 +23,7 @@ function savedCollapsed(): boolean {
   }
 }
 
-const KIND_ICON: Record<ServiceItem['kind'], string> = { song: 'song', scripture: 'bible', text: 'slides', heading: 'heading' }
+const KIND_ICON: Record<ServiceItem['kind'], string> = { song: 'song', scripture: 'bible', text: 'text', heading: 'heading' }
 
 function canDrop(e: DragEvent): boolean {
   const types = e.dataTransfer.types
@@ -158,7 +158,9 @@ export function ServicePanel(): ReactNode {
           title="Show the service"
           aria-label="Show the service"
         >
-          <span className="service-expand-arrow">‹</span>
+          <span className="service-expand-arrow">
+            <Icon name="panel-open" size={16} />
+          </span>
           <span className="service-expand-label">
             Service{service ? ` · ${service.items.filter((i) => i.kind !== 'heading').length}` : ''}
           </span>
@@ -347,7 +349,7 @@ export function ServicePanel(): ReactNode {
             disabled={!canUndo}
             onClick={() => store.undo()}
           >
-            ↶
+            <Icon name="undo" size={15} />
           </button>
           <button
             className="icon-button"
@@ -356,7 +358,7 @@ export function ServicePanel(): ReactNode {
             disabled={!canRedo}
             onClick={() => store.redo()}
           >
-            ↷
+            <Icon name="redo" size={15} />
           </button>
           <button
             className="icon-button"
@@ -367,7 +369,7 @@ export function ServicePanel(): ReactNode {
               openMenuAt({ clientX: rect.left, clientY: rect.bottom + 4, currentTarget: e.currentTarget }, addMenu(null))
             }}
           >
-            +
+            <Icon name="add" size={16} />
           </button>
           <button
             className="icon-button"
@@ -378,7 +380,7 @@ export function ServicePanel(): ReactNode {
               openMenuAt({ clientX: rect.left, clientY: rect.bottom + 4, currentTarget: e.currentTarget }, serviceMenu())
             }}
           >
-            ⋯
+            <Icon name="more" size={16} />
           </button>
           <button
             className="icon-button"
@@ -386,7 +388,7 @@ export function ServicePanel(): ReactNode {
             aria-label="Hide the service panel"
             onClick={() => setCollapsed(true)}
           >
-            ›
+            <Icon name="panel-close" size={15} />
           </button>
         </div>
       </div>
@@ -463,7 +465,7 @@ export function ServicePanel(): ReactNode {
                   <>
                     <span className="service-num">{number}</span>
                     <span className="service-icon">
-                      <Icon name={KIND_ICON[item.kind]} size={15} />
+                      <Icon name={KIND_ICON[item.kind]} size={13} />
                     </span>
                     <span className="service-text">
                       <span className="service-item-title">{title}</span>

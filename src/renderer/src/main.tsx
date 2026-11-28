@@ -10,6 +10,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { APP_NAME } from '@shared/app-info'
 import { App } from './App'
+import './styles/controls.css'
 import './songUsage'
 
 document.title = APP_NAME

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
+import { Icon } from './Icon'
 
 export type MenuItem =
   | {
@@ -145,10 +146,12 @@ function MenuList({
               }}
               onClick={() => choose(i)}
             >
-              <span className="menu-check">{item.checked ? '✓' : ''}</span>
+              <span className="menu-check">{item.checked && <Icon name="check" size={13} />}</span>
               <span className="menu-label">{item.label}</span>
               {item.hint && <span className="menu-hint">{item.hint}</span>}
-              {item.submenu && <span className="menu-arrow">›</span>}
+              {item.submenu && <span className="menu-arrow">
+                  <Icon name="chevron-right" size={13} />
+                </span>}
             </button>
           )
         })}

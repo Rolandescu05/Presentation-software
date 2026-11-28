@@ -8,6 +8,7 @@ import { useEditor } from '../../editorStore'
 import { BackgroundPicker } from '../../media/BackgroundPicker'
 import { sameStyle, saveStyleAsTheme, themeMenu } from '../../songActions'
 import { useApp } from '../../store'
+import { Icon } from '../../components/Icon'
 
 const TEXT_COLOURS = ['#ffffff', '#f5efe4', '#ffe9a8', '#cfe6ff', '#111111']
 
@@ -65,7 +66,9 @@ export function AppearanceTab(): ReactNode {
             />
           ))}
           <button className="theme-card add" onClick={() => void saveStyleAsTheme(style)} title="Save the settings below as a theme you can apply to other songs">
-            <span className="theme-thumb">+</span>
+            <span className="theme-thumb">
+              <Icon name="add" size={18} />
+            </span>
             <span className="theme-name">Save as theme…</span>
           </button>
         </div>

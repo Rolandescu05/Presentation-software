@@ -5,6 +5,7 @@ import { DEFAULT_DIM } from '../media/BackgroundPicker'
 import { MediaGrid, type MediaFilter } from '../media/MediaGrid'
 import { useMedia } from '../media/mediaStore'
 import { useApp } from '../store'
+import { Icon } from '../components/Icon'
 
 function readOpen(): boolean {
   try {
@@ -45,7 +46,7 @@ export function BackgroundsTray(): ReactNode {
     <section className={`bg-tray ${open ? '' : 'closed'}`} aria-label="Backgrounds">
       <div className="bg-tray-head">
         <button className="bg-tray-toggle" onClick={toggleOpen} aria-expanded={open}>
-          <span className="chev">▾</span>
+          <Icon name="chevron-down" size={14} className="chev" />
           <h2>Backgrounds</h2>
         </button>
         {overridden ? (

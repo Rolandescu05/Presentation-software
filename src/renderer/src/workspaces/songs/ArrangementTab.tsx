@@ -3,6 +3,7 @@ import { SECTION_STYLES, sectionLabel } from '@shared/sections'
 import { buildSongSlides } from '@shared/slides'
 import type { Arrangement, Song, SongSection } from '@shared/types'
 import { newId, useEditor } from '../../editorStore'
+import { Icon } from '../../components/Icon'
 
 const short = (s: SongSection): string =>
   s.label ? s.label : `${SECTION_STYLES[s.type].short}${s.number ?? ''}`
@@ -151,7 +152,7 @@ export function ArrangementTab(): ReactNode {
                 {short(section)}
               </button>
               <button className="order-chip-x" aria-label={`Remove ${long(section)} here`} onClick={() => setOrder(active.order.filter((_, j) => j !== i))}>
-                ×
+                <Icon name="close" size={11} />
               </button>
             </li>
           )
