@@ -1,6 +1,8 @@
 import { useMemo, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { formatServiceDate, type ServiceItem, type TextItem } from '@shared/service'
 import { buildTextSlides } from '@shared/slides'
+import type { LibrarySong } from '@shared/types'
+import { agoText } from '@shared/usage'
 import { openMenuAt, type MenuItem } from '../components/ContextMenu'
 import { promptDialog } from '../components/Dialogs'
 import { Icon } from '../components/Icon'
@@ -95,10 +97,13 @@ function TextItemDialog({
   )
 }
 
-function itemDetail(item: ServiceItem, language: string | undefined, missing: boolean): string {
+function itemDetail(item: ServiceItem, lib: LibrarySong | undefined, missing: boolean): string {
   switch (item.kind) {
-    case 'song':
-      return missing ? 'Not in the library' : language ? language.toUpperCase() : 'Song'
+    case 'song': {
+      if (missing) return 'Not in the library'
+      const used = lib?.lastUsed ? `used ${agoText(lib.lastUsed)}` : 'not used yet'
+      return [lib?.language ? lib.language.toUpperCase() : 'Song', used].join(' · ')
+    }
     case 'scripture': {
       const n = item.slides.length
       return `Scripture · ${n} ${n === 1 ? 'slide' : 'slides'}`
@@ -436,7 +441,7 @@ export function ServicePanel(): ReactNode {
                     <span className="service-text">
                       <span className="service-item-title">{title}</span>
                       <span className="service-item-sub">
-                        {itemDetail(item, lib?.language, missing)}
+                        {itemDetail(item, lib, missing)}
                         {item.note && <span className="service-note"> · {item.note}</span>}
                       </span>
                     </span>

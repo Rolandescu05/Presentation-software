@@ -213,6 +213,49 @@ input[type='range'] {
   position: relative;
 }
 
+.search-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.search-options .segmented button {
+  padding: 3px 8px;
+}
+
+.library-sort {
+  min-width: 0;
+  flex: 1;
+  max-width: 130px;
+  padding: 3px 6px;
+  font-size: var(--fs-xs);
+}
+
+.library-sort:disabled {
+  opacity: 0.45;
+}
+
+.tree-used {
+  flex: none;
+  min-width: 30px;
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.tree-used.never {
+  opacity: 0.5;
+}
+
+.tree-folder-hint {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
 .library.dropping {
   outline: 2px dashed var(--preview);
   outline-offset: -6px;

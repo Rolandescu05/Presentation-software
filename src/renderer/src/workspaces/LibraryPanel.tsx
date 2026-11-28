@@ -1,5 +1,7 @@
 import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
+import { queryWords, SEARCH_FIELDS, searchSongs, type SearchField } from '@shared/search'
 import { fold } from '@shared/text'
+import { agoShort, LIBRARY_SORTS, longDate, lastUsedText, sortByUse, type LibrarySort } from '@shared/usage'
 import type { Folder, LibrarySong } from '@shared/types'
 import { openMenuAt } from '../components/ContextMenu'
 import { Icon } from '../components/Icon'
@@ -24,9 +26,69 @@ function hasFiles(e: DragEvent): boolean {
   return e.dataTransfer.types.includes('Files')
 }
 
+function usageTitle(song: LibrarySong): string {
+  if (!song.lastUsed) return 'Never used live'
+  const times = song.usesThisYear === 1 ? 'once' : `${song.usesThisYear} times`
+  return `${lastUsedText(song.lastUsed)}, on ${longDate(song.lastUsed)}. Used ${times} in the last 12 months.`
+}
+
+function SongRow(props: { song: LibrarySong; depth: number; activeId: string | null; onOpen(id: string): void; folder?: string }): ReactNode {
+  const { song, depth, activeId, onOpen, folder } = props
+  const liveId = useApp((s) => s.liveItem?.id)
+  return (
+    <li>
+      <button
+        className={`tree-item ${activeId === song.id ? 'selected' : ''} ${liveId === song.id ? 'live' : ''}`}
+        style={{ paddingLeft: 24 + depth * 14 }}
+        onClick={() => onOpen(song.id)}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(SONG_MIME, song.id)
+          e.dataTransfer.effectAllowed = 'copyMove'
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          openMenuAt(e, songMenu(song))
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'F2') useApp.getState().openEditor(song.id, 'details')
+        }}
+        title={`${usageTitle(song)}\nRight-click for editing and more`}
+      >
+        <Icon name="song" size={15} />
+        <span className="tree-title">
+          {song.title}
+          {folder && <span className="tree-folder-hint">{folder}</span>}
+        </span>
+        {song.language && <span className="tree-lang">{song.language.toUpperCase()}</span>}
+        <span className={`tree-used ${song.lastUsed ? '' : 'never'}`}>{song.lastUsed ? agoShort(song.lastUsed) : '–'}</span>
+      </button>
+    </li>
+  )
+}
+
+const FIELD_KEY = 'vespers.librarySearchField'
+const SORT_KEY = 'vespers.librarySort'
+
+function readPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const value = localStorage.getItem(key) as T | null
+    return value && allowed.includes(value) ? value : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function writePref(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Not saved; the choice still applies until the app closes.
+  }
+}
+
 function FolderNode({ folder, ...props }: TreeProps & { folder: Folder }): ReactNode {
   const { folders, songs, depth, activeId, searching, onOpen } = props
-  const liveId = useApp((s) => s.liveItem?.id)
   const refreshLibrary = useApp((s) => s.refreshLibrary)
   const openImport = useApp((s) => s.openImport)
   const [collapsed, setCollapsed] = useState(false)
@@ -83,30 +145,7 @@ function FolderNode({ folder, ...props }: TreeProps & { folder: Folder }): React
             <FolderNode key={f.id} {...props} folder={f} depth={depth + 1} />
           ))}
           {items.map((song) => (
-            <li key={song.id}>
-              <button
-                className={`tree-item ${activeId === song.id ? 'selected' : ''} ${liveId === song.id ? 'live' : ''}`}
-                style={{ paddingLeft: 24 + depth * 14 }}
-                onClick={() => onOpen(song.id)}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(SONG_MIME, song.id)
-                  e.dataTransfer.effectAllowed = 'copyMove'
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  openMenuAt(e, songMenu(song))
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'F2') useApp.getState().openEditor(song.id, 'details')
-                }}
-                title="Right-click for editing and more"
-              >
-                <Icon name="song" size={15} />
-                <span className="tree-title">{song.title}</span>
-                {song.language && <span className="tree-lang">{song.language.toUpperCase()}</span>}
-              </button>
-            </li>
+            <SongRow key={song.id} song={song} depth={depth} activeId={activeId} onOpen={onOpen} />
           ))}
         </ul>
       )}
@@ -122,21 +161,24 @@ export function LibraryPanel({ onOpen, activeId }: { onOpen(id: string): void; a
   const library = useApp((s) => s.library)
   const openImport = useApp((s) => s.openImport)
   const [query, setQuery] = useState('')
+  const [field, setField] = useState<SearchField>(() => readPref(FIELD_KEY, ['all', 'title', 'lyrics'], 'all'))
+  const [sort, setSort] = useState<LibrarySort>(() => readPref(SORT_KEY, ['folders', 'recent', 'longest'], 'folders'))
   const [dropping, setDropping] = useState(false)
-  const q = fold(query.trim())
+  const searching = queryWords(query).length > 0
   const songs = useMemo(() => {
     if (!library) return []
-    if (!q) return library.songs
-    // Title matches first, then lyric matches.
-    const inTitle = library.songs.filter((s) => fold(s.title).includes(q))
-    const inText = library.songs.filter((s) => !inTitle.includes(s) && s.search.includes(q))
-    return [...inTitle, ...inText]
-  }, [library, q])
+    if (searching) return searchSongs(library.songs, query, field)
+    return sort === 'folders' ? library.songs : sortByUse(library.songs, sort)
+  }, [library, query, searching, field, sort])
 
   if (!library) return <div className="panel-empty">Loading library…</div>
   const folderIds = new Set(library.folders.map((f) => f.id))
+  const folderName = new Map(library.folders.map((f) => [f.id, f.name]))
   const roots = library.folders.filter((f) => f.parentId === null)
   const loose = songs.filter((s) => !s.folderId || !folderIds.has(s.folderId))
+  // Search results and use order are one list, best match or latest first; otherwise the folder tree.
+  const flat = searching || sort !== 'folders'
+  const placeholder = field === 'title' ? 'Search titles' : field === 'lyrics' ? 'Search lyrics' : 'Search titles and lyrics'
 
   return (
     <section
@@ -175,7 +217,7 @@ export function LibraryPanel({ onOpen, activeId }: { onOpen(id: string): void; a
       <div className="search">
         <input
           type="search"
-          placeholder="Search titles and lyrics"
+          placeholder={placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search songs"
@@ -183,42 +225,82 @@ export function LibraryPanel({ onOpen, activeId }: { onOpen(id: string): void; a
             if (e.key === 'Enter' && songs[0]) onOpen(songs[0].id)
           }}
         />
+        <div className="search-options">
+          <div className="segmented small" role="radiogroup" aria-label="Search in">
+            {SEARCH_FIELDS.map((f) => (
+              <button
+                key={f.id}
+                role="radio"
+                aria-checked={field === f.id}
+                className={field === f.id ? 'on' : ''}
+                title={f.hint}
+                onClick={() => {
+                  setField(f.id)
+                  writePref(FIELD_KEY, f.id)
+                }}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <select
+            className="library-sort"
+            value={sort}
+            aria-label="Order of the library"
+            title={searching ? 'Search results are listed best match first' : 'Order of the library'}
+            disabled={searching}
+            onChange={(e) => {
+              setSort(e.target.value as LibrarySort)
+              writePref(SORT_KEY, e.target.value)
+            }}
+          >
+            {LIBRARY_SORTS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <ul className="tree">
-        {roots.map((f) => (
-          <FolderNode
-            key={f.id}
-            folder={f}
-            folders={library.folders}
-            songs={songs}
-            depth={0}
-            activeId={activeId}
-            searching={!!q}
-            onOpen={onOpen}
-          />
-        ))}
-        {loose.map((song) => (
-          <li key={song.id}>
-            <button
-              className={`tree-item ${activeId === song.id ? 'selected' : ''}`}
-              onClick={() => onOpen(song.id)}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData(SONG_MIME, song.id)
-                e.dataTransfer.effectAllowed = 'copyMove'
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault()
-                openMenuAt(e, songMenu(song))
-              }}
-            >
-              <Icon name="song" size={15} />
-              <span className="tree-title">{song.title}</span>
-            </button>
-          </li>
-        ))}
+        {flat
+          ? songs.map((song) => (
+              <SongRow
+                key={song.id}
+                song={song}
+                depth={-1}
+                activeId={activeId}
+                onOpen={onOpen}
+                folder={song.folderId ? folderName.get(song.folderId) : undefined}
+              />
+            ))
+          : roots.map((f) => (
+              <FolderNode
+                key={f.id}
+                folder={f}
+                folders={library.folders}
+                songs={songs}
+                depth={0}
+                activeId={activeId}
+                searching={false}
+                onOpen={onOpen}
+              />
+            ))}
+        {!flat && loose.map((song) => <SongRow key={song.id} song={song} depth={-1} activeId={activeId} onOpen={onOpen} />)}
       </ul>
-      {songs.length === 0 && q && <p className="panel-note">No songs match “{query}”.</p>}
+      {songs.length === 0 && searching && (
+        <p className="panel-note">
+          No songs match “{query}”{field === 'all' ? '' : ` in the ${field === 'title' ? 'titles' : 'lyrics'}`}.
+          {field !== 'all' && (
+            <>
+              {' '}
+              <button className="link-button" onClick={() => setField('all')}>
+                Search everything
+              </button>
+            </>
+          )}
+        </p>
+      )}
       {dropping && <div className="drop-hint">Drop song files to import them</div>}
     </section>
   )

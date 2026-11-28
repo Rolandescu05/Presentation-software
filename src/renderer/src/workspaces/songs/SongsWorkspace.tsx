@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { LANGUAGES } from '@shared/text'
+import { lastUsedText, longDate } from '@shared/usage'
 import { openMenuAt } from '../../components/ContextMenu'
 import { toast } from '../../components/Dialogs'
 import { blankSong, useEditor } from '../../editorStore'
@@ -110,6 +111,12 @@ function Editor(): ReactNode {
         <div className="editor-meta">
           {[draft.authors, draft.defaultKey && `Key of ${draft.defaultKey}`, language].filter(Boolean).join(' · ') ||
             'Add the authors, key and language on the Details tab.'}
+          {libSong && (
+            <span className="editor-used" title={libSong.lastUsed ? longDate(libSong.lastUsed) : 'Not shown live yet'}>
+              {' · '}
+              {lastUsedText(libSong.lastUsed)}
+            </span>
+          )}
         </div>
         <div className="editor-head-actions">
           <button
