@@ -160,19 +160,6 @@
   background: var(--surface-3);
 }
 
-.book-nav {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  border-top: 1px solid var(--line-soft);
-  margin-top: 6px;
-  padding: 4px 0 16px;
-}
-
-.book-nav .tree-item {
-  padding-left: 14px;
-}
-
 /* From/To passage picker */
 .range-picker {
   display: flex;
@@ -181,6 +168,11 @@
   padding: 10px 12px 12px 14px;
   border-top: 1px solid var(--line-soft);
   margin-top: 6px;
+}
+
+.range-add {
+  width: 100%;
+  margin-top: 2px;
 }
 
 .range-field {
