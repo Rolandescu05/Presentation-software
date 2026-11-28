@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildSongSlides, buildTextSlides, splitSection } from '@shared/slides'
-import type { Song } from '@shared/types'
+import { buildSongSlides, buildTextSlides, resolveSlideStyle, splitSection } from '@shared/slides'
+import { defaultSongStyle, type Song } from '@shared/types'
 
 const song: Song = {
   id: 's1',
@@ -12,10 +12,17 @@ const song: Song = {
   defaultKey: 'D',
   language: 'hu',
   sections: [
-    { id: 'v1', type: 'verse', number: 1, body: 'one\ntwo\nthree\nfour' },
-    { id: 'c', type: 'chorus', number: null, body: 'a\nb\n\nc\nd' }
+    { id: 'v1', type: 'verse', number: 1, label: '', body: 'one\ntwo\nthree\nfour' },
+    { id: 'c', type: 'chorus', number: null, label: '', body: 'a\nb\n\nc\nd' }
   ],
-  arrangement: ['v1', 'c', 'c']
+  tempo: null,
+  tags: [],
+  style: { ...defaultSongStyle },
+  arrangement: ['v1', 'c', 'c'],
+  arrangements: [
+    { id: 'a1', name: 'Default', order: ['v1', 'c', 'c'] },
+    { id: 'a2', name: 'Short', order: ['c'] }
+  ]
 }
 
 describe('splitSection', () => {
@@ -46,6 +53,34 @@ describe('buildSongSlides', () => {
   it('falls back to written order without an arrangement', () => {
     const slides = buildSongSlides({ ...song, arrangement: [] })
     expect(slides.map((s) => s.label)).toEqual(['Verse 1', 'Chorus', 'Chorus'])
+  })
+})
+
+describe('song look and arrangements', () => {
+  it('uses another arrangement when asked', () => {
+    expect(buildSongSlides(song, { arrangementId: 'a2' }).map((s) => s.label)).toEqual(['Chorus', 'Chorus'])
+  })
+
+  it('uses custom section names', () => {
+    const named = { ...song, sections: song.sections.map((s) => (s.id === 'c' ? { ...s, label: 'Refren' } : s)) }
+    expect(buildSongSlides(named)[1].label).toBe('Refren')
+  })
+
+  it('honours lines per slide and carries the look onto every slide', () => {
+    const styled: Song = {
+      ...song,
+      style: { ...defaultSongStyle, linesPerSlide: 2, fontSize: 120, background: { kind: 'colour', colour: '#112233' } }
+    }
+    const slides = buildSongSlides(styled)
+    expect(slides[0].lines).toEqual(['one', 'two'])
+    expect(slides[0].style).toEqual({ fontSize: 120, background: '#112233' })
+  })
+
+  it('leaves the default look out of the slide', () => {
+    expect(buildSongSlides(song)[0].style).toBeUndefined()
+    expect(resolveSlideStyle({ ...defaultSongStyle, background: { kind: 'image', file: 'a.jpg', dim: 0.4 } })?.background).toContain(
+      'media://library/a.jpg'
+    )
   })
 })
 
