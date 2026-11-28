@@ -5,20 +5,26 @@ import { APP_NAME } from '@shared/app-info'
 import { IPC, type AppInfo, type ServiceImportResult } from '@shared/ipc'
 import { cleanBackground, cleanLook } from '@shared/look'
 import { SERVICE_FILE_EXTENSION, type Service } from '@shared/service'
-import type { LivePatch, OutputConfig, Song } from '@shared/types'
+import type { LivePatch, OutputConfig, Song, SongStyle, SongTheme } from '@shared/types'
 import {
+  applyStyleToFolder,
   createFolder,
   deleteFolder,
   deleteSong,
+  deleteTheme,
   duplicateSong,
   getLibrary,
   getSetting,
   getSong,
+  getSongUses,
+  listThemes,
   moveSong,
   openDatabase,
+  recordSongUse,
   renameFolder,
   saveSong,
   saveSongs,
+  saveTheme,
   setSetting,
   type Db
 } from './db/database'
@@ -133,6 +139,14 @@ function registerIpc(): void {
     await writeFile(result.filePath, String(text), 'utf8')
     return true
   })
+  write(IPC.songUsed, (songId: string, serviceId: string | null) =>
+    recordSongUse(db, String(songId), serviceId ? String(serviceId).slice(0, 64) : null)
+  )
+  ipcMain.handle(IPC.songUses, (_e, songId: string) => getSongUses(db, String(songId)))
+  ipcMain.handle(IPC.themesList, () => listThemes(db))
+  write(IPC.themeSave, (theme: SongTheme) => saveTheme(db, theme))
+  write(IPC.themeDelete, (id: string) => deleteTheme(db, String(id)))
+  write(IPC.folderApplyStyle, (folderId: string, style: SongStyle) => applyStyleToFolder(db, String(folderId), style))
   ipcMain.handle(IPC.servicesList, () => listServices(db))
   ipcMain.handle(IPC.serviceGet, (_e, id: string) => getService(db, String(id)))
   ipcMain.handle(IPC.serviceCurrentGet, () => getSetting<string | null>(db, 'currentService', null))
@@ -191,8 +205,12 @@ function mediaInUse(file: string): boolean {
   const { look, background } = live.get()
   if (look.logo.image === file) return true
   for (const bg of [look.logo.background, background]) if (bg && 'file' in bg && bg.file === file) return true
-  const row = db.prepare("SELECT 1 FROM songs WHERE style LIKE ? ESCAPE '\\' LIMIT 1").get(`%${file.replace(/[\\%_]/g, '\\$&')}%`)
-  return !!row
+  const pattern = `%${file.replace(/[\\%_]/g, '\\$&')}%`
+  // Songs and saved themes keep their look as JSON, so a text search finds the file name.
+  for (const table of ['songs', 'themes']) {
+    if (db.prepare(`SELECT 1 FROM ${table} WHERE style LIKE ? ESCAPE '\\' LIMIT 1`).get(pattern)) return true
+  }
+  return false
 }
 
 function broadcastLive(): void {

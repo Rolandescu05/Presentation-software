@@ -1,5 +1,17 @@
 import type { Service, ServiceSummary } from './service'
-import type { DisplayInfo, Folder, Library, LivePatch, LiveState, MediaItem, OutputConfig, OutputStatus, Song } from './types'
+import type {
+  DisplayInfo,
+  Folder,
+  Library,
+  LivePatch,
+  LiveState,
+  MediaItem,
+  OutputConfig,
+  OutputStatus,
+  Song,
+  SongStyle,
+  SongTheme
+} from './types'
 
 /** IPC channel names, shared by main, preload and renderer. */
 export const IPC = {
@@ -37,6 +49,12 @@ export const IPC = {
   serviceImport: 'service:import',
   serviceCurrentGet: 'service:current-get',
   serviceCurrentSet: 'service:current-set',
+  songUsed: 'song:used',
+  songUses: 'song:uses',
+  themesList: 'themes:list',
+  themeSave: 'theme:save',
+  themeDelete: 'theme:delete',
+  folderApplyStyle: 'folder:apply-style',
   appInfo: 'app:info'
 } as const
 
@@ -94,6 +112,16 @@ export interface OperatorApi {
   exportService(id: string): Promise<boolean>
   /** Ask for a .vservice file, add its songs that are missing, and save it as a new service. */
   importService(): Promise<ServiceImportResult>
+  /** Note that a song went live. True when it counted as a new use (not a repeat within a few hours). */
+  recordSongUse(songId: string, serviceId: string | null): Promise<boolean>
+  /** When a song was shown live, the latest first (ISO dates in UTC). */
+  getSongUses(songId: string): Promise<string[]>
+  listThemes(): Promise<SongTheme[]>
+  /** Create or update a theme; returns every theme. */
+  saveTheme(theme: SongTheme): Promise<SongTheme[]>
+  deleteTheme(id: string): Promise<SongTheme[]>
+  /** Give every song in a folder and its subfolders this look; returns how many songs changed. */
+  applyStyleToFolder(folderId: string, style: SongStyle): Promise<number>
 }
 
 export interface MediaImportResult {

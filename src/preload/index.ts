@@ -30,6 +30,12 @@ const api: OperatorApi = {
   getOutputStatus: () => ipcRenderer.invoke(IPC.outputsStatus),
   getLive: () => ipcRenderer.invoke(IPC.liveGet),
   patchLive: (patch) => ipcRenderer.invoke(IPC.livePatch, patch),
+  recordSongUse: (songId, serviceId) => ipcRenderer.invoke(IPC.songUsed, songId, serviceId),
+  getSongUses: (songId) => ipcRenderer.invoke(IPC.songUses, songId),
+  listThemes: () => ipcRenderer.invoke(IPC.themesList),
+  saveTheme: (theme) => ipcRenderer.invoke(IPC.themeSave, theme),
+  deleteTheme: (id) => ipcRenderer.invoke(IPC.themeDelete, id),
+  applyStyleToFolder: (folderId, style) => ipcRenderer.invoke(IPC.folderApplyStyle, folderId, style),
   onLiveChanged: (listener) => {
     const handler = (_e: IpcRendererEvent, state: LiveState): void => listener(state)
     ipcRenderer.on(IPC.liveChanged, handler)

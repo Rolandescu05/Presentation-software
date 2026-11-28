@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import Database from 'better-sqlite3'
 import { SECTION_STYLES } from '@shared/sections'
 import { cleanBackground } from '@shared/look'
-import { fold } from '@shared/text'
+import { searchKey } from '@shared/search'
 import {
   defaultSongStyle,
   type Arrangement,
@@ -12,7 +12,8 @@ import {
   type SectionType,
   type Song,
   type SongSection,
-  type SongStyle
+  type SongStyle,
+  type SongTheme
 } from '@shared/types'
 import { migrations } from './migrations'
 import { seedFolders, seedSongs } from './seed'
@@ -87,6 +88,8 @@ function seedIfEmpty(db: Db): void {
   })()
 }
 
+const DAY = 24 * 60 * 60 * 1000
+
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
 
 export function getLibrary(db: Db): Library {
@@ -95,15 +98,21 @@ export function getLibrary(db: Db): Library {
     .all() as Folder[]
   const rows = db
     .prepare(
-      `SELECT s.id, s.folder_id AS folderId, s.title, s.authors, s.language,
-              (SELECT group_concat(body, char(10)) FROM song_sections WHERE song_id = s.id) AS lyrics
+      `SELECT s.id, s.folder_id AS folderId, s.title, s.authors, s.language, s.ccli_number AS ccliNumber,
+              (SELECT group_concat(body, char(10)) FROM song_sections WHERE song_id = s.id) AS lyrics,
+              (SELECT MAX(used_at) FROM song_usage WHERE song_id = s.id) AS lastUsed,
+              (SELECT COUNT(*) FROM song_usage WHERE song_id = s.id AND used_at >= ?) AS usesThisYear
        FROM songs s`
     )
-    .all() as (Omit<LibrarySong, 'search'> & { lyrics: string | null })[]
+    .all(new Date(Date.now() - 365 * DAY).toISOString()) as (Omit<LibrarySong, 'titleKey' | 'infoKey' | 'lyricsKey'> & {
+    lyrics: string | null
+  })[]
   const songs = rows
-    .map(({ lyrics, ...song }) => ({
+    .map(({ lyrics, ...song }): LibrarySong => ({
       ...song,
-      search: fold(`${song.title}\n${song.authors}\n${(lyrics ?? '').replace(/\[[^\]\n]*\]/g, '')}`).replace(/\s+/g, ' ')
+      titleKey: searchKey(song.title),
+      infoKey: searchKey(`${song.authors} ${song.ccliNumber}`),
+      lyricsKey: searchKey(lyrics ?? '')
     }))
     .sort((a, b) => collator.compare(a.title, b.title))
   return { folders, songs }
@@ -330,4 +339,67 @@ export function setSetting(db: Db, key: string, value: unknown): void {
   db.prepare(
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
   ).run(key, JSON.stringify(value))
+}
+
+/**
+ * Note that a song was shown live. Going back to a song within a few hours
+ * (the same service, or a rehearsal just before it) counts as the same use.
+ * Returns whether a new use was written.
+ */
+export function recordSongUse(db: Db, songId: string, serviceId: string | null, now = new Date()): boolean {
+  if (!db.prepare('SELECT 1 FROM songs WHERE id = ?').get(songId)) return false
+  const since = new Date(now.getTime() - 4 * 60 * 60 * 1000).toISOString()
+  const recent = db.prepare('SELECT id FROM song_usage WHERE song_id = ? AND used_at >= ? LIMIT 1').get(songId, since)
+  if (recent) return false
+  db.prepare('INSERT INTO song_usage (id, song_id, used_at, service_id) VALUES (?, ?, ?, ?)').run(
+    randomUUID(),
+    songId,
+    now.toISOString(),
+    serviceId
+  )
+  return true
+}
+
+/** Every date a song was shown live, the latest first. */
+export function getSongUses(db: Db, songId: string, limit = 50): string[] {
+  return (
+    db.prepare('SELECT used_at AS usedAt FROM song_usage WHERE song_id = ? ORDER BY used_at DESC LIMIT ?').all(songId, limit) as {
+      usedAt: string
+    }[]
+  ).map((r) => r.usedAt)
+}
+
+export function listThemes(db: Db): SongTheme[] {
+  return (
+    db.prepare('SELECT id, name, style FROM themes ORDER BY sort_order, name').all() as { id: string; name: string; style: string }[]
+  ).map((t) => ({ id: t.id, name: t.name, style: cleanStyle(parseJson<Partial<SongStyle>>(t.style, {})) }))
+}
+
+/** Create or update a theme; returns every theme. */
+export function saveTheme(db: Db, input: SongTheme): SongTheme[] {
+  const id = str(input?.id, 64) || randomUUID()
+  const name = str(input?.name, 80).trim() || 'Theme'
+  const style = JSON.stringify(cleanStyle(input?.style))
+  const { next } = db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM themes').get() as { next: number }
+  db.prepare(
+    `INSERT INTO themes (id, name, style, sort_order) VALUES (?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, style = excluded.style, updated_at = datetime('now')`
+  ).run(id, name, style, next)
+  return listThemes(db)
+}
+
+export function deleteTheme(db: Db, id: string): SongTheme[] {
+  db.prepare('DELETE FROM themes WHERE id = ?').run(id)
+  return listThemes(db)
+}
+
+/** Give every song in a folder (and its subfolders) the same look. Returns how many changed. */
+export function applyStyleToFolder(db: Db, folderId: string, style: SongStyle): number {
+  const json = JSON.stringify(cleanStyle(style))
+  return db
+    .prepare(
+      `WITH RECURSIVE tree(id) AS (SELECT ? UNION ALL SELECT f.id FROM folders f JOIN tree ON f.parent_id = tree.id)
+       UPDATE songs SET style = ?, updated_at = datetime('now') WHERE folder_id IN (SELECT id FROM tree)`
+    )
+    .run(folderId, json).changes
 }

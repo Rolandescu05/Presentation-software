@@ -63,6 +63,13 @@ export interface SongStyle {
   background: SongBackground | null
 }
 
+/** A saved look that can be put on any song in one click. Applying copies it into the song. */
+export interface SongTheme {
+  id: string
+  name: string
+  style: SongStyle
+}
+
 export const defaultSongStyle: SongStyle = {
   fontSize: null,
   linesPerSlide: null,
@@ -105,8 +112,15 @@ export interface LibrarySong {
   title: string
   authors: string
   language: string
-  /** Title, authors and lyrics without chords or accents, for search. */
-  search: string
+  ccliNumber: string
+  /** Search forms (see search.ts) of the title, the authors and CCLI number, and the lyrics. */
+  titleKey: string
+  infoKey: string
+  lyricsKey: string
+  /** When the song was last shown live, as an ISO date and time in UTC. Null if never. */
+  lastUsed: string | null
+  /** How many times it has been shown live in the last 12 months. */
+  usesThisYear: number
 }
 
 export interface Library {

@@ -100,8 +100,9 @@ describe('database', () => {
 
   it('searches lyrics without accents or chords', () => {
     const song = getLibrary(db).songs.find((s) => s.id === 't1')!
-    expect(song.search).toContain('aldott legy')
-    expect(song.search).not.toContain('[g]')
+    expect(song.lyricsKey).toContain('aldott legy')
+    expect(song.lyricsKey.startsWith('aldott legy')).toBe(true)
+    expect(song.titleKey).toBe('teszt enek')
   })
 
   it('duplicates, moves and keeps songs when a folder is deleted', () => {
