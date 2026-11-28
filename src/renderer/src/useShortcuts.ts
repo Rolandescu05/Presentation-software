@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { useMenu } from './components/ContextMenu'
 import { toast } from './components/Dialogs'
+import { useEditor } from './editorStore'
 import { useService } from './serviceStore'
 import { useApp } from './store'
+import { undoScopeFor } from './undoScope'
 
 const useMenuOpen = (): boolean => useMenu.getState().open !== null
 
@@ -24,7 +26,11 @@ export function useShortcuts(): void {
       if (useMenuOpen()) return
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !isTyping(e.target)) {
         const key = e.key.toLowerCase()
-        if (key === 'n') app.openEditor(null, 'lyrics')
+        const editorOpen = app.mode === 'songs' && !!useEditor.getState().draft
+        if ((key === 'z' || key === 'y') && undoScopeFor(e.target, editorOpen) === 'editor') return
+        if (key === 'z' && !e.shiftKey) useService.getState().undo()
+        else if (key === 'y' || (key === 'z' && e.shiftKey)) useService.getState().redo()
+        else if (key === 'n') app.openEditor(null, 'lyrics')
         else if (key === 'i') app.openImport()
         else if (key === 'arrowdown' && app.mode === 'present') void useService.getState().showNeighbour(1)
         else if (key === 'arrowup' && app.mode === 'present') void useService.getState().showNeighbour(-1)

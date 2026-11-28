@@ -10,7 +10,8 @@ import {
   type OutputStatus,
   type Slide,
   type Song,
-  type SongStyle
+  type SongStyle,
+  type SongTheme
 } from '@shared/types'
 
 export type Mode = 'present' | 'songs' | 'bible' | 'slides' | 'settings'
@@ -58,6 +59,8 @@ interface State {
   importRequest: { folderId: string | null; files: File[]; paste: boolean } | null
   /** "Copy look" from the song menu. */
   copiedStyle: SongStyle | null
+  /** Saved looks for songs, in their order. */
+  themes: SongTheme[]
 
   setMode(mode: Mode): void
   refreshLibrary(): Promise<void>
@@ -69,6 +72,7 @@ interface State {
   songSaved(song: Song): Promise<void>
   songDeleted(id: string): Promise<void>
   copyStyle(style: SongStyle): void
+  setThemes(themes: SongTheme[]): void
   init(): Promise<void>
   selectSong(id: string): Promise<void>
   /** Put any item on the grid, e.g. from the service. */
@@ -102,6 +106,7 @@ export const useApp = create<State>((set, get) => ({
   editorRequest: null,
   importRequest: null,
   copiedStyle: null,
+  themes: [],
 
   setMode: (mode) => set({ mode }),
 
@@ -152,6 +157,8 @@ export const useApp = create<State>((set, get) => ({
 
   copyStyle: (style) => set({ copiedStyle: style }),
 
+  setThemes: (themes) => set({ themes }),
+
   async init() {
     // React StrictMode runs effects twice in development; listen only once.
     if (initialised) return
@@ -161,14 +168,15 @@ export const useApp = create<State>((set, get) => ({
       if (live.revision >= get().live.revision) set({ live })
     })
     api.onDisplaysChanged((displays, outputStatus) => set({ displays, outputStatus }))
-    const [library, live, displays, outputConfig, outputStatus] = await Promise.all([
+    const [library, live, displays, outputConfig, outputStatus, themes] = await Promise.all([
       api.getLibrary(),
       api.getLive(),
       api.listDisplays(),
       api.getOutputConfig(),
-      api.getOutputStatus()
+      api.getOutputStatus(),
+      api.listThemes()
     ])
-    set({ library, live, displays, outputConfig, outputStatus })
+    set({ library, live, displays, outputConfig, outputStatus, themes })
   },
 
   async selectSong(id) {

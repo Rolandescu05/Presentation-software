@@ -74,5 +74,26 @@ export const migrations: string[] = [
   );
 
   CREATE INDEX idx_services_updated ON services(updated_at);
+  `,
+  // 4: a log of when each song was shown live, and saved looks (themes) for songs.
+  // Usage is one row per use rather than a column on songs, so two computers can merge their logs later.
+  `
+  CREATE TABLE song_usage (
+    id TEXT PRIMARY KEY,
+    song_id TEXT NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    used_at TEXT NOT NULL,
+    service_id TEXT
+  );
+
+  CREATE INDEX idx_song_usage_song ON song_usage(song_id, used_at);
+
+  CREATE TABLE themes (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    style TEXT NOT NULL DEFAULT '{}',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
   `
 ]
