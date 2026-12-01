@@ -38,6 +38,25 @@ const scriptureSlide = {
 }
 
 describe('service helpers', () => {
+  it('keeps slides and audio from the Slides library', () => {
+    const { items } = cleanService({
+      items: [
+        { id: 'a', kind: 'deck', deckId: 'deck-1', title: 'Monthly verse' },
+        { id: 'b', kind: 'audio', trackId: 'track-1', title: '' },
+        { id: 'c', kind: 'deck', title: 'No deck id' }
+      ]
+    })
+    expect(items).toEqual([
+      { id: 'a', kind: 'deck', deckId: 'deck-1', title: 'Monthly verse', note: '' },
+      { id: 'b', kind: 'audio', trackId: 'track-1', title: 'Audio', note: '' }
+    ])
+  })
+
+  it('steps past audio, which has no slides', () => {
+    const items = [{ kind: 'song' }, { kind: 'audio' }, { kind: 'deck' }] as ServiceItem[]
+    expect(neighbourWithSlides(items, 0, 1)).toBe(2)
+  })
+
   it('moves an item before the given index', () => {
     expect(moveItem(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'a', 'c', 'd'])
     expect(moveItem(['a', 'b', 'c', 'd'], 3, 0)).toEqual(['d', 'a', 'b', 'c'])

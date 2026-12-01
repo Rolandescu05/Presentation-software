@@ -834,27 +834,6 @@ button:disabled {
   gap: 4px;
 }
 
-/* Placeholders */
-
-.coming-soon {
-  max-width: 520px;
-  margin: 18vh auto 0;
-  padding: 0 var(--sp-6);
-}
-
-.coming-soon h1 {
-  font-family: var(--font-serif);
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  margin-bottom: var(--sp-2);
-}
-
-.coming-soon p {
-  color: var(--text-2);
-  font-size: var(--fs-lg);
-  line-height: 1.55;
-}
-
 /* Settings: a section list on the left, one scrolling page on the right. */
 
 .settings-shell {

@@ -105,5 +105,28 @@ export const migrations: string[] = [
     bytes INTEGER NOT NULL DEFAULT 0,
     added_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+  `,
+  // 6: the Slides library: folders, decks (made in the app or imported from PowerPoint) and audio tracks.
+  // A deck's slides are kept as JSON. Media rows of kind 'asset' are files only slides and audio use,
+  // so they stay out of the backgrounds library.
+  `
+  CREATE TABLE slide_folders (
+    id TEXT PRIMARY KEY,
+    parent_id TEXT REFERENCES slide_folders(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE slide_items (
+    id TEXT PRIMARY KEY,
+    folder_id TEXT REFERENCES slide_folders(id) ON DELETE SET NULL,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    data TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX idx_slide_items_folder ON slide_items(folder_id);
   `
 ]

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { AudioTrack } from '@shared/deck'
 import { buildSongSlides, buildTextSlides } from '@shared/slides'
 import {
   emptyLiveState,
@@ -25,6 +26,10 @@ export interface Item {
   slides: Slide[]
   /** Set when the item was opened from the service, so the panel can mark it. */
   serviceItemId?: string
+  /** Set for custom slides from the Slides library. */
+  deckId?: string
+  /** Set for an audio track: it has no slides, the grid shows a player instead. */
+  audio?: AudioTrack
 }
 
 /**

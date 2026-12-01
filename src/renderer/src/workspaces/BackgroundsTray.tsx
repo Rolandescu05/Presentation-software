@@ -50,7 +50,7 @@ export function BackgroundsTray(): ReactNode {
           <h2>Backgrounds</h2>
         </button>
         {overridden ? (
-          <span className="bg-tray-note">The live song has its own background, so it shows that one. Yours comes back after the song.</span>
+          <span className="bg-tray-note">The live slide has its own background, so it shows that one. Yours comes back after it.</span>
         ) : (
           <span className="bg-tray-note">Click to show behind the text. Drop pictures or videos here to add them.</span>
         )}

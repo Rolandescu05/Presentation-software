@@ -3,6 +3,7 @@ import { stripChords } from '@shared/chordpro'
 import { sectionColour } from '@shared/sections'
 import { formatDuration } from '@shared/look'
 import { timerElapsed, type LiveState, type StageTimer } from '@shared/types'
+import { AudienceSlide } from './AudienceSlide'
 import { ChordLine } from './ChordLine'
 import { useFitText } from './useFitText'
 
@@ -63,8 +64,16 @@ export function StageScreen({ live }: { live: LiveState }): ReactNode {
         <div className="stage-clock">{clock}</div>
       </header>
 
-      <div className="stage-current" ref={ref} style={{ borderColor: colour }}>
-        {slide?.scripture
+      <div className={`stage-current ${slide?.canvas ? 'picture' : ''}`} ref={ref} style={{ borderColor: colour }}>
+        {slide?.canvas ? (
+          // Custom slides are shown as they look, since their layout is part of the message.
+          // Drawn at a fixed scale: the stage screen is itself already scaled to its window.
+          <div className="stage-picture">
+            <div className="stage-picture-canvas">
+              <AudienceSlide slide={slide} fallbackBackground={live.background} />
+            </div>
+          </div>
+        ) : slide?.scripture
           ? // Bible text has no chords, and square brackets in it are not chord marks.
             slide.lines.map((line, i) => (
               <div key={i} className="stage-scripture">

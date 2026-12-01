@@ -4,6 +4,8 @@ import { AudienceSlide } from '../components/AudienceSlide'
 import { openMenuAt } from '../components/ContextMenu'
 import { Scaled } from '../components/Scaled'
 import { addSelectionToService, useService } from '../serviceStore'
+import { AudioPlayer } from '../audio/AudioPlayer'
+import { useSlides } from '../slides/slidesStore'
 import { useApp } from '../store'
 
 export function SlideGrid(): ReactNode {
@@ -26,6 +28,32 @@ export function SlideGrid(): ReactNode {
     )
   }
   const isLiveItem = liveItem?.id === selected.id
+  const editDeck = (): void => {
+    if (!selected.deckId) return
+    useApp.getState().setMode('slides')
+    void useSlides.getState().open(selected.deckId)
+  }
+
+  if (selected.audio) {
+    return (
+      <section className="grid-area" aria-label="Audio">
+        <div className="grid-head">
+          <div>
+            <h1>{selected.title}</h1>
+            <p className="grid-meta">Audio from the Slides library</p>
+          </div>
+          <div className="grid-tools">
+            {!selected.serviceItemId && (
+              <button className="secondary" onClick={() => addSelectionToService()} title="Add to the end of the service">
+                Add to service
+              </button>
+            )}
+          </div>
+        </div>
+        <AudioPlayer track={selected.audio} />
+      </section>
+    )
+  }
 
   return (
     <section className="grid-area" aria-label="Slides">
@@ -73,6 +101,11 @@ export function SlideGrid(): ReactNode {
               Edit song
             </button>
           )}
+          {selected.deckId && (
+            <button className="secondary" onClick={editDeck} title="Open these slides in the Slides editor">
+              Edit slides
+            </button>
+          )}
         </div>
       </div>
       <p className="grid-hint">Click to preview. Double-click or Enter to go live. Arrow keys step through live.</p>
@@ -87,6 +120,16 @@ export function SlideGrid(): ReactNode {
                 onClick={() => preview(i)}
                 onDoubleClick={() => goLive(i)}
                 onContextMenu={(e) => {
+                  if (selected.deckId) {
+                    e.preventDefault()
+                    openMenuAt(e, [
+                      { label: 'Go live', hint: 'Double-click', onSelect: () => goLive(i) },
+                      ...(selected.serviceItemId ? [] : [{ label: 'Add to service', onSelect: () => void addSelectionToService() }]),
+                      'divider',
+                      { label: 'Edit slides…', onSelect: editDeck }
+                    ])
+                    return
+                  }
                   if (!song || song.id !== selected.id) return
                   e.preventDefault()
                   openMenuAt(e, [

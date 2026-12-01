@@ -11,7 +11,10 @@ import {
 } from '@shared/service'
 import { buildSongSlides, buildTextSlides } from '@shared/slides'
 import type { Slide, Song } from '@shared/types'
+import type { AudioTrack, Deck } from '@shared/deck'
+import { useAudio } from './audio/audioStore'
 import { confirmDialog, toast } from './components/Dialogs'
+import { deckItem } from './slides/slidesStore'
 import { setServiceNeighbour, useApp, type Item } from './store'
 import { markUndoScope } from './undoScope'
 
@@ -75,6 +78,19 @@ export function headingItem(title: string): ServiceItem {
   return { id: newId(), kind: 'heading', title: title.trim() || 'Heading', note: '' }
 }
 
+export function deckServiceItem(deck: { id: string; name: string }): ServiceItem {
+  return { id: newId(), kind: 'deck', deckId: deck.id, title: deck.name, note: '' }
+}
+
+export function audioServiceItem(track: { id: string; name: string }): ServiceItem {
+  return { id: newId(), kind: 'audio', trackId: track.id, title: track.name, note: '' }
+}
+
+/** An audio track as an item for the grid: no slides, a player instead. */
+export function audioItem(track: AudioTrack, serviceItemId?: string): Item {
+  return { id: `audio:${track.id}`, title: track.name, slides: [], audio: track, serviceItemId }
+}
+
 export function scriptureItem(title: string, slides: Slide[]): ServiceItem {
   return { id: newId(), kind: 'scripture', title, slides, note: '' }
 }
@@ -115,6 +131,14 @@ async function resolve(entry: ServiceItem): Promise<Resolved | null> {
         song: null,
         arrangementId: null
       }
+    case 'deck': {
+      const deck: Deck | null = await window.slides.getDeck(entry.deckId)
+      return deck ? { item: deckItem(deck, entry.id), song: null, arrangementId: null } : null
+    }
+    case 'audio': {
+      const track = await window.slides.getAudio(entry.trackId)
+      return track ? { item: audioItem(track, entry.id), song: null, arrangementId: null } : null
+    }
     case 'heading':
       return {
         item: { id: `service:${entry.id}`, title: entry.title, slides: [], serviceItemId: entry.id },
@@ -324,7 +348,9 @@ export const useService = create<ServiceState>((set, get) => {
     async goLive(id) {
       if (!(await get().show(id))) return
       const app = useApp.getState()
-      if (app.selected?.slides.length) app.goLive(0)
+      // Audio "goes live" by playing; the screens stay as they are.
+      if (app.selected?.audio) useAudio.getState().load(app.selected.audio, true)
+      else if (app.selected?.slides.length) app.goLive(0)
     },
 
     async showNeighbour(delta) {
@@ -390,14 +416,18 @@ setServiceNeighbour(async (serviceItemId, delta) => {
  */
 export function addSelectionToService(index: number | null = null): boolean {
   const { selected, song, arrangementId } = useApp.getState()
-  if (!selected || selected.slides.length === 0) return false
+  if (!selected || (selected.slides.length === 0 && !selected.audio)) return false
   const existing = useService.getState().service?.items.find((i) => i.id === selected.serviceItemId)
   const entry: ServiceItem =
     song && song.id === selected.id
       ? songItem(song, arrangementId)
       : existing
         ? { ...existing, id: newId() }
-        : scriptureItem(selected.title, selected.slides)
+        : selected.deckId
+          ? deckServiceItem({ id: selected.deckId, name: selected.title })
+          : selected.audio
+            ? audioServiceItem(selected.audio)
+            : scriptureItem(selected.title, selected.slides)
   useService.getState().add([entry], index)
   toast(`Added “${entry.title}” to the service`)
   return true

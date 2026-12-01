@@ -2,11 +2,14 @@ import { useMemo, useState, type DragEvent, type KeyboardEvent, type MouseEvent,
 import { formatServiceDate, type ServiceItem, type TextItem } from '@shared/service'
 import { buildTextSlides } from '@shared/slides'
 import type { LibrarySong } from '@shared/types'
+import { formatTrackTime, type SlideLibraryItem } from '@shared/deck'
 import { agoText } from '@shared/usage'
 import { openMenuAt, type MenuItem } from '../components/ContextMenu'
 import { promptDialog, toast } from '../components/Dialogs'
 import { Icon } from '../components/Icon'
-import { headingItem, songItem, textItem, useService } from '../serviceStore'
+import { audioServiceItem, deckServiceItem, headingItem, songItem, textItem, useService } from '../serviceStore'
+import { SLIDE_ITEM_MIME } from '../slides/SlidesLibrary'
+import { useSlides } from '../slides/slidesStore'
 import { useApp } from '../store'
 import { SONG_MIME } from './LibraryPanel'
 
@@ -23,11 +26,11 @@ function savedCollapsed(): boolean {
   }
 }
 
-const KIND_ICON: Record<ServiceItem['kind'], string> = { song: 'song', scripture: 'bible', text: 'text', heading: 'heading' }
+const KIND_ICON: Record<ServiceItem['kind'], string> = { song: 'song', scripture: 'bible', text: 'text', deck: 'slides', audio: 'audio', heading: 'heading' }
 
 function canDrop(e: DragEvent): boolean {
   const types = e.dataTransfer.types
-  return types.includes(SONG_MIME) || types.includes(SERVICE_ITEM_MIME)
+  return types.includes(SONG_MIME) || types.includes(SERVICE_ITEM_MIME) || types.includes(SLIDE_ITEM_MIME)
 }
 
 /** Custom slides: a title and text where a blank line starts a new slide. */
@@ -97,7 +100,7 @@ function TextItemDialog({
   )
 }
 
-function itemDetail(item: ServiceItem, lib: LibrarySong | undefined, missing: boolean): string {
+function itemDetail(item: ServiceItem, lib: LibrarySong | undefined, missing: boolean, slideItem?: SlideLibraryItem): string {
   switch (item.kind) {
     case 'song': {
       if (missing) return 'Not in the library'
@@ -112,6 +115,14 @@ function itemDetail(item: ServiceItem, lib: LibrarySong | undefined, missing: bo
       const n = buildTextSlides(item.text).length
       return `${n} ${n === 1 ? 'slide' : 'slides'}`
     }
+    case 'deck': {
+      if (missing) return 'Not in the Slides library'
+      const n = slideItem?.slideCount ?? 0
+      return `Slides · ${n} ${n === 1 ? 'slide' : 'slides'}`
+    }
+    case 'audio':
+      if (missing) return 'Not in the Slides library'
+      return slideItem?.duration ? `Audio · ${formatTrackTime(slideItem.duration)}` : 'Audio'
     case 'heading':
       return ''
   }
@@ -138,6 +149,8 @@ export function ServicePanel(): ReactNode {
   const [dragging, setDragging] = useState<number | null>(null)
   const [editing, setEditing] = useState<{ item: TextItem | null; index: number | null } | null>(null)
   const songs = useMemo(() => new Map((library?.songs ?? []).map((s) => [s.id, s])), [library])
+  const slideLibrary = useSlides((s) => s.library)
+  const slideItems = useMemo(() => new Map((slideLibrary?.items ?? []).map((s) => [s.id, s])), [slideLibrary])
   const mode = useApp((s) => s.mode)
   const [collapsed, setCollapsedState] = useState(savedCollapsed)
   const setCollapsed = (value: boolean): void => {
@@ -176,7 +189,7 @@ export function ServicePanel(): ReactNode {
       </section>
     )
   const items = service.items
-  const slideItems = items.filter((i) => i.kind !== 'heading').length
+  const itemCount = items.filter((i) => i.kind !== 'heading').length
 
   const promptHeading = async (index: number | null, item?: ServiceItem): Promise<void> => {
     const title = await promptDialog({
@@ -191,7 +204,8 @@ export function ServicePanel(): ReactNode {
   }
 
   const addMenu = (index: number | null): MenuItem[] => [
-    { label: 'Custom slides…', onSelect: () => setEditing({ item: null, index }) },
+    { label: 'Quick text slides…', onSelect: () => setEditing({ item: null, index }) },
+    { label: 'Slides or audio…', hint: 'Slides', onSelect: () => useApp.getState().setMode('slides') },
     { label: 'Heading…', onSelect: () => void promptHeading(index) },
     {
       label: 'Bible passage…',
@@ -221,6 +235,11 @@ export function ServicePanel(): ReactNode {
     'divider',
     { label: 'Delete this service…', danger: true, onSelect: () => void store.removeService() }
   ]
+
+  const openSlides = (id: string): void => {
+    useApp.getState().setMode('slides')
+    void useSlides.getState().open(id)
+  }
 
   const removeItem = (item: ServiceItem): void => {
     store.remove(item.id)
@@ -262,6 +281,8 @@ export function ServicePanel(): ReactNode {
       menu.push({ label: 'Edit song…', onSelect: () => app.openEditor(song.id, 'lyrics') })
     }
     if (item.kind === 'text') menu.push({ label: 'Edit slides…', onSelect: () => setEditing({ item, index }) })
+    if (item.kind === 'deck') menu.push({ label: 'Edit slides…', onSelect: () => openSlides(item.deckId) })
+    if (item.kind === 'audio') menu.push({ label: 'Play', onSelect: () => void store.goLive(item.id) })
     if (item.kind !== 'song') menu.push({ label: 'Rename…', onSelect: () => void promptHeading(null, item) })
     menu.push(
       {
@@ -317,6 +338,12 @@ export function ServicePanel(): ReactNode {
       store.move(Number(from), index)
       return
     }
+    const slideId = e.dataTransfer.getData(SLIDE_ITEM_MIME)
+    const slide = slideId ? slideItems.get(slideId) : undefined
+    if (slide) {
+      store.add([slide.kind === 'audio' ? audioServiceItem(slide) : deckServiceItem(slide)], index)
+      return
+    }
     const id = e.dataTransfer.getData(SONG_MIME)
     const song = id ? songs.get(id) : undefined
     if (song) store.add([songItem(song)], index)
@@ -362,7 +389,7 @@ export function ServicePanel(): ReactNode {
           </button>
           <button
             className="icon-button"
-            title="Add custom slides or a heading"
+            title="Add text slides, slides or a heading"
             aria-label="Add to service"
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect()
@@ -405,7 +432,7 @@ export function ServicePanel(): ReactNode {
             aria-label="Service date"
           />
           <span>
-            {slideItems} {slideItems === 1 ? 'item' : 'items'}
+            {itemCount} {itemCount === 1 ? 'item' : 'items'}
           </span>
           <span
             className={`service-status ${status}`}
@@ -419,8 +446,10 @@ export function ServicePanel(): ReactNode {
       <ol className={`service-list ${items.length === 0 ? 'empty' : ''}`}>
         {items.map((item, i) => {
           const lib = item.kind === 'song' ? songs.get(item.songId) : undefined
-          const missing = item.kind === 'song' && !!library && !lib
-          const title = lib?.title ?? item.title
+          const slideItem = item.kind === 'deck' ? slideItems.get(item.deckId) : item.kind === 'audio' ? slideItems.get(item.trackId) : undefined
+          const missing =
+            (item.kind === 'song' && !!library && !lib) || ((item.kind === 'deck' || item.kind === 'audio') && !!slideLibrary && !slideItem)
+          const title = lib?.title ?? slideItem?.name ?? item.title
           const isLive = liveId === item.id
           if (item.kind !== 'heading') number++
           return (
@@ -452,6 +481,7 @@ export function ServicePanel(): ReactNode {
                   if (item.kind === 'heading') return
                   // In Songs a click opens the song in the editor, so it can be checked before the service.
                   if (mode === 'songs' && item.kind === 'song') useApp.getState().openEditor(item.songId, 'lyrics')
+                  else if (mode === 'slides' && (item.kind === 'deck' || item.kind === 'audio')) openSlides(item.kind === 'deck' ? item.deckId : item.trackId)
                   else void store.show(item.id)
                 }}
                 onDoubleClick={() => (item.kind === 'heading' ? void promptHeading(null, item) : void store.goLive(item.id))}
@@ -470,7 +500,7 @@ export function ServicePanel(): ReactNode {
                     <span className="service-text">
                       <span className="service-item-title">{title}</span>
                       <span className="service-item-sub">
-                        {itemDetail(item, lib, missing)}
+                        {itemDetail(item, lib, missing, slideItem)}
                         {item.note && <span className="service-note"> · {item.note}</span>}
                       </span>
                     </span>
@@ -487,7 +517,8 @@ export function ServicePanel(): ReactNode {
         <div className={`service-empty ${dropIndex !== null ? 'drop' : ''}`}>
           <p>In Songs, drag a song here, or right-click it and choose Add to service.</p>
           <p>In Bible, pick the verses and press Add to service.</p>
-          <p>The + button above adds custom slides and headings.</p>
+          <p>In Slides, drag slides or audio here.</p>
+          <p>The + button above adds text slides and headings.</p>
         </div>
       )}
       {items.length > 0 && dropIndex === null && (

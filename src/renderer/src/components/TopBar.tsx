@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
 import type { OutputStatus } from '@shared/types'
 import { useApp } from '../store'
+import { MiniPlayer } from '../audio/AudioPlayer'
 import { Icon } from './Icon'
 
 function OutputPill({ status, live }: { status: OutputStatus; live: boolean }): ReactNode {
@@ -31,6 +32,7 @@ export function TopBar(): ReactNode {
           <OutputPill key={s.role} status={s} live={showing || live.logo} />
         ))}
       </div>
+      <MiniPlayer />
       <div className="topbar-actions" role="group" aria-label="Output layers">
         <div className="layer-group">
           <button
