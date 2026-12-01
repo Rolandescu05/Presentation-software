@@ -1,4 +1,5 @@
 import type { ScriptureContent } from './bible/types'
+import type { SlideElement } from './deck'
 
 /** Kinds of song sections. Each has its own colour (see sections.ts). */
 export type SectionType =
@@ -143,6 +144,8 @@ export interface Slide {
   scripture?: ScriptureContent
   /** The song's own look, when it differs from the default theme. */
   style?: SlideStyle
+  /** Set on custom slides: text boxes and pictures placed on the 1920x1080 canvas. */
+  canvas?: { elements: SlideElement[] }
 }
 
 /** Resolved look of one slide, ready for CSS. */

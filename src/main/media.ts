@@ -25,10 +25,29 @@ const VIDEO_TYPES: Record<string, string> = {
   mov: 'video/quicktime',
   ogv: 'video/ogg'
 }
+/** Audio for backing tracks (playbacks). Played in the control window, not on the TVs. */
+const AUDIO_TYPES: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  flac: 'audio/flac',
+  webm: 'audio/webm'
+}
 const MAX_IMAGE_BYTES = 40 * 1024 * 1024
+const MAX_AUDIO_BYTES = 1024 * 1024 * 1024
 const MAX_VIDEO_BYTES = 4 * 1024 * 1024 * 1024
 
-export const MEDIA_EXTENSIONS = { image: Object.keys(IMAGE_TYPES), video: Object.keys(VIDEO_TYPES) }
+export const MEDIA_EXTENSIONS = {
+  image: Object.keys(IMAGE_TYPES),
+  video: Object.keys(VIDEO_TYPES),
+  audio: Object.keys(AUDIO_TYPES).filter((ext) => ext !== 'webm')
+}
+
+export const isAudioFile = (name: string): boolean => extOf(name) in AUDIO_TYPES && extOf(name) !== 'webm'
 
 function kindOf(ext: string): 'image' | 'video' | null {
   if (ext in IMAGE_TYPES) return 'image'
@@ -82,7 +101,7 @@ export class MediaStore {
         return new Response('Not found', { status: 404 })
       }
       const ext = extOf(name)
-      const type = IMAGE_TYPES[ext] ?? VIDEO_TYPES[ext] ?? 'application/octet-stream'
+      const type = IMAGE_TYPES[ext] ?? VIDEO_TYPES[ext] ?? AUDIO_TYPES[ext] ?? 'application/octet-stream'
       const range = parseRange(request.headers.get('range'), size)
       if (range === 'invalid') return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
       const headers: Record<string, string> = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' }
@@ -95,10 +114,56 @@ export class MediaStore {
     })
   }
 
+  /** The backgrounds library. Files only custom slides or audio use (kind 'asset') are left out. */
   list(): MediaItem[] {
     return this.db
-      .prepare('SELECT file, name, kind, bytes, added_at AS addedAt FROM media ORDER BY added_at DESC, name')
+      .prepare("SELECT file, name, kind, bytes, added_at AS addedAt FROM media WHERE kind IN ('image', 'video') ORDER BY added_at DESC, name")
       .all() as MediaRow[]
+  }
+
+  /**
+   * Store a picture or audio file for custom slides (from the editor or a
+   * PowerPoint file). It is kept out of the backgrounds library.
+   */
+  saveAsset(originalName: string, bytes: Uint8Array): string {
+    const ext = extOf(originalName)
+    const audio = ext in AUDIO_TYPES
+    if (!(ext in IMAGE_TYPES) && !audio) throw new Error(`${originalName} is not a picture the app can show.`)
+    if (bytes.byteLength > (audio ? MAX_AUDIO_BYTES : MAX_IMAGE_BYTES)) throw new Error(`${originalName} is too large.`)
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 20)
+    const file = `${hash}.${storedExt(ext)}`
+    const path = join(this.dir, file)
+    if (!existsSync(path)) writeFileSync(path, bytes)
+    this.record(file, basename(originalName, extname(originalName)), 'asset', bytes.byteLength)
+    return file
+  }
+
+  /** Copy a picture or audio file from disk for custom slides; returns the stored file name. */
+  async importAsset(path: string): Promise<string> {
+    const original = basename(path)
+    const ext = extOf(original)
+    const audio = ext in AUDIO_TYPES
+    if (!(ext in IMAGE_TYPES) && !audio) throw new Error('is not a picture or audio file the app can use')
+    const info = await stat(path)
+    if (!info.isFile()) throw new Error('is not a file')
+    if (info.size > (audio ? MAX_AUDIO_BYTES : MAX_IMAGE_BYTES)) throw new Error(audio ? 'is larger than 1 GB' : 'is larger than 40 MB')
+    const file = `${await hashFile(path)}.${storedExt(ext)}`
+    const target = join(this.dir, file)
+    if (!existsSync(target)) await copyFile(path, target)
+    this.record(file, basename(original, extname(original)), 'asset', info.size)
+    return file
+  }
+
+  /** Delete a slide or audio file once nothing uses it. Files in the backgrounds library stay. */
+  removeAssetIfUnused(file: string, inUse: (file: string) => boolean): void {
+    const row = this.db.prepare('SELECT kind FROM media WHERE file = ?').get(file) as { kind: string } | undefined
+    if (!row || row.kind !== 'asset' || !/^[\w.-]+$/.test(file) || inUse(file)) return
+    this.db.prepare('DELETE FROM media WHERE file = ?').run(file)
+    try {
+      unlinkSync(join(this.dir, file))
+    } catch {
+      // Already gone, or open in another program.
+    }
   }
 
   /** Store an image sent from the window (the song editor's picture button) and list it in the library. */
@@ -151,8 +216,13 @@ export class MediaStore {
    * song or the logo screen still uses it, so nothing on screen breaks.
    */
   remove(file: string, inUse: (file: string) => boolean): void {
+    if (inUse(file)) {
+      // Still shown somewhere: keep the file, out of sight, so it is not listed again on the next start.
+      this.db.prepare("UPDATE media SET kind = 'asset' WHERE file = ?").run(file)
+      return
+    }
     this.db.prepare('DELETE FROM media WHERE file = ?').run(file)
-    if (/^[\w.-]+$/.test(file) && !inUse(file)) {
+    if (/^[\w.-]+$/.test(file)) {
       try {
         unlinkSync(join(this.dir, file))
       } catch {
@@ -167,16 +237,20 @@ export class MediaStore {
       | undefined
   }
 
-  private record(file: string, name: string, kind: 'image' | 'video', bytes: number): void {
-    // Adding a file that is already there keeps its first name.
+  private record(file: string, name: string, kind: 'image' | 'video' | 'asset', bytes: number): void {
+    // Adding a file that is already there keeps its first name. A slide picture added
+    // as a background later joins the backgrounds library.
     this.db
-      .prepare('INSERT INTO media (file, name, kind, bytes) VALUES (?, ?, ?, ?) ON CONFLICT(file) DO NOTHING')
+      .prepare(
+        `INSERT INTO media (file, name, kind, bytes) VALUES (?, ?, ?, ?)
+         ON CONFLICT(file) DO UPDATE SET kind = excluded.kind WHERE media.kind = 'asset' AND excluded.kind <> 'asset'`
+      )
       .run(file, name.slice(0, 200) || file, kind, bytes)
   }
 
   /** Pictures saved before the library existed (song backgrounds) are listed too. */
   private adoptLooseFiles(): void {
-    const known = new Set(this.list().map((m) => m.file))
+    const known = new Set((this.db.prepare('SELECT file FROM media').all() as { file: string }[]).map((m) => m.file))
     for (const file of readdirSync(this.dir)) {
       if (known.has(file) || !/^[\w.-]+$/.test(file)) continue
       const kind = kindOf(extOf(file))

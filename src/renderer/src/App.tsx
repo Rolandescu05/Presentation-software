@@ -7,8 +7,9 @@ import { ModeRail } from './components/ModeRail'
 import { TopBar } from './components/TopBar'
 import { useService } from './serviceStore'
 import { useApp } from './store'
+import { SlidesWorkspace } from './slides/SlidesWorkspace'
+import { useSlides } from './slides/slidesStore'
 import { useShortcuts } from './useShortcuts'
-import { ComingSoon } from './workspaces/ComingSoon'
 import { Present } from './workspaces/Present'
 import { Screens } from './workspaces/Screens'
 import { ServicePanel } from './workspaces/ServicePanel'
@@ -23,6 +24,8 @@ export function App(): ReactNode {
   useEffect(() => {
     void init()
     void useService.getState().load()
+    // The service shows names and lengths of slides and audio from the Slides library.
+    void useSlides.getState().load()
   }, [init])
 
   return (
@@ -36,7 +39,7 @@ export function App(): ReactNode {
             {mode === 'settings' && <Screens />}
             {mode === 'songs' && <SongsWorkspace />}
             {mode === 'bible' && <BibleWorkspace />}
-            {mode === 'slides' && <ComingSoon mode={mode} />}
+            {mode === 'slides' && <SlidesWorkspace />}
           </div>
           {/* The service stays on the right in every workspace, so songs and passages can be added from anywhere. */}
           {mode !== 'settings' && <ServicePanel />}

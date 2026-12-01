@@ -33,12 +33,24 @@ export interface TextItem extends ItemBase {
   text: string
 }
 
+/** Custom slides from the Slides library. Built from the library at show time, so edits carry over. */
+export interface DeckItem extends ItemBase {
+  kind: 'deck'
+  deckId: string
+}
+
+/** An audio track (a backing track) from the Slides library. It plays in the control window. */
+export interface AudioItem extends ItemBase {
+  kind: 'audio'
+  trackId: string
+}
+
 /** A heading that groups the order, e.g. "Sermon" or "Communion". It has no slides. */
 export interface HeadingItem extends ItemBase {
   kind: 'heading'
 }
 
-export type ServiceItem = SongItem | ScriptureItem | TextItem | HeadingItem
+export type ServiceItem = SongItem | ScriptureItem | TextItem | DeckItem | AudioItem | HeadingItem
 export type ServiceItemKind = ServiceItem['kind']
 
 export interface Service {
@@ -155,6 +167,14 @@ export function cleanItem(input: unknown): ServiceItem | null {
     }
     case 'text':
       return { ...base, kind: 'text', text: str(input.text, 20000).replace(/\r\n?/g, '\n'), title: base.title || 'Slides' }
+    case 'deck': {
+      const deckId = str(input.deckId, 64)
+      return deckId ? { ...base, kind: 'deck', deckId, title: base.title || 'Slides' } : null
+    }
+    case 'audio': {
+      const trackId = str(input.trackId, 64)
+      return trackId ? { ...base, kind: 'audio', trackId, title: base.title || 'Audio' } : null
+    }
     case 'heading':
       return { ...base, kind: 'heading', title: base.title || 'Heading' }
     default:
@@ -230,9 +250,9 @@ export function insertItems<T>(items: T[], index: number | null, add: T[]): T[] 
   return [...items.slice(0, at), ...add, ...items.slice(at)]
 }
 
-/** The next item after `index` that has slides, in the given direction. */
+/** The next item after `index` that has slides, in the given direction. Headings and audio have none. */
 export function neighbourWithSlides(items: ServiceItem[], index: number, delta: 1 | -1): number | null {
-  for (let i = index + delta; i >= 0 && i < items.length; i += delta) if (items[i].kind !== 'heading') return i
+  for (let i = index + delta; i >= 0 && i < items.length; i += delta) if (items[i].kind !== 'heading' && items[i].kind !== 'audio') return i
   return null
 }
 

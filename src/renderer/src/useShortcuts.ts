@@ -3,6 +3,7 @@ import { useMenu } from './components/ContextMenu'
 import { toast } from './components/Dialogs'
 import { useEditor } from './editorStore'
 import { useService } from './serviceStore'
+import { useSlides } from './slides/slidesStore'
 import { useApp } from './store'
 import { undoScopeFor } from './undoScope'
 
@@ -39,6 +40,8 @@ export function useShortcuts(): void {
         if ((key === 'z' || key === 'y') && undoScopeFor(e.target, editorOpen) === 'editor') return
         if (key === 'z' && !e.shiftKey) useService.getState().undo()
         else if (key === 'y' || (key === 'z' && e.shiftKey)) useService.getState().redo()
+        else if (key === 'n' && app.mode === 'slides') void useSlides.getState().newDeck()
+        else if (key === 'i' && app.mode === 'slides') void useSlides.getState().importFiles()
         else if (key === 'n') app.openEditor(null, 'lyrics')
         else if (key === 'i') app.openImport()
         else if (key === 'arrowdown' && app.mode === 'present') void useService.getState().showNeighbour(1)

@@ -31,6 +31,8 @@ import {
 import { deleteService, exportServiceFile, getService, importServiceFile, listServices, saveService } from './db/services'
 import { openBibleDatabase, type BibleDb } from './bible/database'
 import { registerBibleIpc } from './bible/ipc'
+import { slidesUseFile } from './slides/database'
+import { registerSlidesIpc } from './slides/ipc'
 import { listDisplays } from './displays'
 import { LiveStore } from './live'
 import { MEDIA_EXTENSIONS, MediaStore, registerMediaScheme } from './media'
@@ -210,7 +212,9 @@ function mediaInUse(file: string): boolean {
   for (const table of ['songs', 'themes']) {
     if (db.prepare(`SELECT 1 FROM ${table} WHERE style LIKE ? ESCAPE '\\' LIMIT 1`).get(pattern)) return true
   }
-  return false
+  // Custom slides and audio tracks, and whatever is live right now.
+  if (slidesUseFile(db, file)) return true
+  return JSON.stringify(live.get().slide?.canvas ?? null).includes(file)
 }
 
 function broadcastLive(): void {
@@ -252,6 +256,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
     bibleDb = openBibleDatabase(join(app.getPath('userData'), 'bibles.sqlite'))
     registerBibleIpc(bibleDb, () => operator)
+    registerSlidesIpc(db, media, () => operator, mediaInUse)
     broadcastLive()
     operator = createOperatorWindow()
     operator.once('ready-to-show', () => outputs.apply())

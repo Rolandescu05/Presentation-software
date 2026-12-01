@@ -7,7 +7,7 @@ Presentation software for worship services. One control window on the laptop or 
 
 "Vespers" is a placeholder name. See [Renaming the app](#renaming-the-app).
 
-This is **phase 1**: the app shell, a small demo library and sending slides to fullscreen outputs on other monitors, plus the **Bible**: importing translations and showing verses in up to three languages side by side. The song editor and custom slides come in later phases.
+This is **phase 1**: the app shell, a small demo library and sending slides to fullscreen outputs on other monitors, plus the **Bible**: importing translations and showing verses in up to three languages side by side. Since then the song editor, the service, and custom slides with PowerPoint import and audio have been added; see the sections below.
 
 ---
 
@@ -279,6 +279,28 @@ A verse too long for one slide is split over two or more, at the end of a senten
 
 Verses are matched by chapter and verse number. A few books are numbered differently between traditions (some Psalms count the title as verse 1), so check the side-by-side text there.
 
+## Slides and audio
+
+The **Slides** tab keeps your own slides, PowerPoint presentations and audio (for example backing tracks, "playbacks") in folders you make yourself. The library starts empty.
+
+- **New folder** makes a folder, for example *Monthly verse*, *Prayer* or *Bible reading*. Right-click a folder for a folder inside it, rename, move or delete (what is inside moves up a level, nothing is lost). Drag slides, audio and folders onto a folder to move them.
+- **Search folders and files** finds folders and files by name. Accents and capitals do not matter: `imadsag` finds *Imádság*.
+- **New slides** makes a set of slides. Add **Text**, **Picture** and **Box** (a coloured band, e.g. behind text) from the bar above the slide.
+  - Click to select, drag to move (it snaps to the middle and the edges; hold Alt to stop snapping), pull the handles to resize. Corner handles keep a picture's shape.
+  - Double-click text (or press Enter) to type. The bar above the slide then has font, size, colour, bold, italic, underline, capitals, alignment, line spacing, shadow and a box behind the text. Text shrinks to fit its box.
+  - Drop pictures from Explorer onto the slide, or paste them (Ctrl+V). Pictures can show whole, fill their box or stretch, and have rounded corners.
+  - With nothing selected, **Background** sets the slide's background: follow the one picked in Present, a colour, a gradient, or a picture or video from the backgrounds library. **Use on every slide** copies it to the whole set.
+  - The strip on the left lists the slides: drag to reorder, right-click to duplicate or delete, **New slide** (Ctrl+M) adds one.
+  - Ctrl+Z / Ctrl+Y undo and redo, Ctrl+D duplicates, Ctrl+C / Ctrl+V copy and paste boxes, Delete removes them, the arrow keys nudge (Shift for bigger steps). Changes save themselves.
+- **Import** (the button at the top of the library, or drop files onto it) brings in PowerPoint files (`.pptx`) and audio (MP3, WAV, M4A, AAC, OGG, FLAC). For PowerPoint you choose:
+  - **Editable slides**: text, pictures and backgrounds come in where they were and can be changed here. Tables, charts, SmartArt and animations are left out, and you are told when something was. Old `.ppt` files must be saved as `.pptx` in PowerPoint first.
+  - **Exactly as in PowerPoint**: each slide comes in as a picture, so it looks exactly the same, but the text cannot be changed here. This needs Microsoft PowerPoint installed on the same computer.
+- **Show in Present** puts the slides on the grid in Present, ready to go live like a song. **Add to service**, or drag slides and audio onto the service on the right. The service keeps a link, so later edits show up in the service.
+- **Audio** plays from the computer (its speakers or the sound desk), not from the TVs. The player has play and pause, a position bar, **Fade out** (4 seconds), **Repeat** and volume, and when the computer has more than one sound output you can choose which one. A small player at the top of the window lets you pause or fade out from any tab. In the service, double-click an audio item to play it.
+- On the Stage output, custom slides are shown as a picture of the slide, with the words of the next slide underneath.
+
+A service saved to a file (`.vservice`) carries its songs, but not slides and audio from the Slides library yet: on another computer those items show as missing.
+
 ## Look (Settings)
 
 Under the screens in **Settings**:
@@ -290,7 +312,7 @@ Under the screens in **Settings**:
 
 ## Where the data lives
 
-The library, services and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures and videos are copied into the `media` folder next to it, and imported Bibles are kept in `bibles.sqlite`. Copy all of them to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
+The library, services, slides and settings are saved in a SQLite file, `library.sqlite`, in `%APPDATA%\Vespers` (the exact folder is shown at the bottom of **Settings**). Background pictures and videos, pictures on slides and audio files are copied into the `media` folder next to it, and imported Bibles are kept in `bibles.sqlite`. Copy all of them to back up everything. On first start the app fills a small demo library: two short original demo songs in Hungarian and Romanian and *Amazing Grace* (public domain).
 
 ---
 
@@ -307,16 +329,20 @@ src/
     live.ts        The live state: what is on the screens right now
     db/            SQLite: migrations, demo content, queries (songs, services)
     bible/         Bible database (bibles.sqlite) and importers for Zefania, OSIS, USFM, OpenSong
+    slides/        Slides library (folders, decks, audio), PowerPoint reader and the PowerPoint export
   preload/         The safe bridge between the windows and the main process
   shared/          Code used everywhere: types, chord parsing, slide building
     bible/         Book names (hu, ro, en), reference parsing, Bible slide building
+    deck.ts        Custom slides: text boxes and pictures on the canvas, search by folder and file name
   renderer/        Everything you see (React)
     index.html     The control window
     output.html    Audience, Stage and "Identify" windows
     src/
       components/  Slide renderer, stage screen, shared UI pieces
       bible/       The Bible workspace
-      workspaces/  Present, Settings › Screens, and the later-phase placeholders
+      slides/      The Slides workspace: library, slide editor, PowerPoint import choice
+      audio/       The audio player, shared by Slides, Present and the top bar
+      workspaces/  Present, Settings › Screens, songs
       styles/      Design tokens and CSS
       store.ts     Control window state (zustand)
       serviceStore.ts  The open service: items, saving, going live from it

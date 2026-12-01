@@ -4,6 +4,7 @@ import { backgroundKey, formatDuration } from '@shared/look'
 import { mediaUrl } from '@shared/slides'
 import type { Countdown, LiveState, Slide, SongBackground } from '@shared/types'
 import { BackgroundView, Crossfade, LookContext } from './Background'
+import { CanvasElements } from './CanvasSlide'
 import { ScriptureSlide } from './ScriptureSlide'
 import { defaultTheme, type SlideTheme } from './slide-theme'
 import { useFitText } from './useFitText'
@@ -56,6 +57,7 @@ function SlideText({ slide, theme }: SlideTextProps): ReactNode {
 /** The words of one slide (song lines or Bible verses), without a background. */
 function SlideContent({ slide, theme }: { slide: Slide; theme: SlideTheme }): ReactNode {
   const look = useContext(LookContext)
+  if (slide.canvas) return <CanvasElements elements={slide.canvas.elements} />
   if (slide.scripture) return <ScriptureSlide content={slide.scripture} slideId={slide.id} theme={theme} referencePosition={look.scriptureReference} />
   return <SlideText slide={slide} theme={theme} />
 }

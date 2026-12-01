@@ -44,6 +44,27 @@ import {
   Presentation,
   Palette,
   ListMusic,
+  AudioLines,
+  FolderPlus,
+  Bold,
+  Italic,
+  Underline,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignVerticalJustifyStart,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  BringToFront,
+  SendToBack,
+  RectangleHorizontal,
+  Volume2,
+  VolumeX,
+  Repeat,
+  ImagePlus,
+  FileUp,
+  CaseUpper,
+  Pencil,
   type LucideIcon
 } from 'lucide-react'
 
@@ -98,7 +119,29 @@ const icons = {
   countdown: Hourglass,
   message: MessageSquare,
   presentation: Presentation,
-  look: Palette
+  look: Palette,
+  // Custom slides and audio
+  audio: AudioLines,
+  'folder-add': FolderPlus,
+  bold: Bold,
+  italic: Italic,
+  underline: Underline,
+  'align-left': AlignLeft,
+  'align-center': AlignCenter,
+  'align-right': AlignRight,
+  'valign-top': AlignVerticalJustifyStart,
+  'valign-middle': AlignVerticalJustifyCenter,
+  'valign-bottom': AlignVerticalJustifyEnd,
+  'to-front': BringToFront,
+  'to-back': SendToBack,
+  box: RectangleHorizontal,
+  volume: Volume2,
+  mute: VolumeX,
+  loop: Repeat,
+  'image-add': ImagePlus,
+  import: FileUp,
+  uppercase: CaseUpper,
+  edit: Pencil
 } satisfies Record<string, LucideIcon>
 
 export type IconName = keyof typeof icons
