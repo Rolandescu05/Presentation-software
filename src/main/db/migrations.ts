@@ -128,5 +128,30 @@ export const migrations: string[] = [
   );
 
   CREATE INDEX idx_slide_items_folder ON slide_items(folder_id);
+  `,
+  // 7: printed songbooks. One row per book edition (DN1 to DN5 have different numbers), and a song's
+  // number in each book it is in. Song titles stay clean; "DN5 113" is shown and searched from here.
+  // A note is kept from the conversion review, so songs to check against the book can be listed.
+  `
+  CREATE TABLE songbooks (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    name TEXT NOT NULL,
+    series TEXT NOT NULL DEFAULT '',
+    edition INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE songbook_entries (
+    songbook_id TEXT NOT NULL REFERENCES songbooks(id) ON DELETE CASCADE,
+    number TEXT NOT NULL,
+    song_id TEXT NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    review_note TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (songbook_id, number)
+  );
+
+  CREATE INDEX idx_songbook_entries_song ON songbook_entries(song_id);
   `
 ]

@@ -1,3 +1,4 @@
+import { parseBookQuery, refMatches, type SongbookRef } from './songbooks'
 import { fold } from './text'
 
 /**
@@ -23,8 +24,8 @@ export function searchKey(text: string): string {
 export type SearchField = 'all' | 'title' | 'lyrics'
 
 export const SEARCH_FIELDS: { id: SearchField; label: string; hint: string }[] = [
-  { id: 'all', label: 'All', hint: 'Search titles, authors and lyrics' },
-  { id: 'title', label: 'Title', hint: 'Search titles only' },
+  { id: 'all', label: 'All', hint: 'Search titles, authors, lyrics and songbook numbers like “DN5 113”' },
+  { id: 'title', label: 'Title', hint: 'Search titles and songbook numbers only' },
   { id: 'lyrics', label: 'Lyrics', hint: 'Search the words of the songs' }
 ]
 
@@ -35,6 +36,8 @@ export interface Searchable {
   infoKey: string
   /** searchKey of the lyrics, without chords. */
   lyricsKey: string
+  /** Places in printed songbooks, so "DN5 113" or "Gy 85" finds the song. */
+  refs?: SongbookRef[]
 }
 
 /** The words of a query, each in search form. Empty when there is nothing to search for. */
@@ -73,8 +76,11 @@ export function matchScore(song: Searchable, words: string[], field: SearchField
 export function searchSongs<T extends Searchable>(songs: T[], query: string, field: SearchField): T[] {
   const words = queryWords(query)
   if (words.length === 0) return songs
+  // "DN5 113" or "Gy 85" is a book number; a bare number also finds book numbers, ahead of titles.
+  const book = field === 'lyrics' ? null : parseBookQuery(query)
+  const bookScore = (song: T): number => (book && song.refs?.some((r) => refMatches(r, book)) ? (book.book ? 10 : 6) : 0)
   return songs
-    .map((song, i) => ({ song, i, score: matchScore(song, words, field) }))
+    .map((song, i) => ({ song, i, score: Math.max(bookScore(song), matchScore(song, words, field)) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.i - b.i)
     .map((r) => r.song)

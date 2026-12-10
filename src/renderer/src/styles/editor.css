@@ -1402,3 +1402,77 @@ input.import-title:focus {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Songbook import */
+
+.songbook-dialog {
+  width: min(720px, 100%);
+}
+
+.songbook-dialog .check {
+  margin-top: 4px;
+}
+
+.songbook-summary {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: grid;
+  gap: 6px;
+}
+
+.songbook-summary li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+
+.songbook-flag {
+  display: grid;
+  grid-template-columns: 70px minmax(120px, 220px) 1fr;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  align-items: baseline;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.songbook-flag:hover {
+  background: var(--surface-2);
+}
+
+.songbook-ref,
+.tree-ref {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.tree-ref {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.songbook-flag-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tree-check {
+  font-size: 10px;
+  padding: 1px 6px;
+}
+
+.songbook-dialog .import-row {
+  padding: 2px 4px;
+}

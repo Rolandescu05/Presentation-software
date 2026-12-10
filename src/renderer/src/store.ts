@@ -62,6 +62,8 @@ interface State {
   editorRequest: { songId: string | null; folderId: string | null; tab: EditorTab; nonce: number } | null
   /** Import dialog: open with the folder to import into, and files dropped on the library. */
   importRequest: { folderId: string | null; files: File[]; paste: boolean } | null
+  /** The "Import songbook" dialog is open. */
+  songbookImportOpen: boolean
   /** "Copy look" from the song menu. */
   copiedStyle: SongStyle | null
   /** Saved looks for songs, in their order. */
@@ -72,6 +74,7 @@ interface State {
   openEditor(songId: string | null, tab?: EditorTab, folderId?: string | null): void
   openImport(options?: { folderId?: string | null; files?: File[]; paste?: boolean }): void
   closeImport(): void
+  setSongbookImportOpen(open: boolean): void
   setArrangement(id: string | null): void
   /** After a save: refresh the library and any slides built from this song. */
   songSaved(song: Song): Promise<void>
@@ -110,6 +113,7 @@ export const useApp = create<State>((set, get) => ({
   arrangementId: null,
   editorRequest: null,
   importRequest: null,
+  songbookImportOpen: false,
   copiedStyle: null,
   themes: [],
 
@@ -128,6 +132,8 @@ export const useApp = create<State>((set, get) => ({
   },
 
   closeImport: () => set({ importRequest: null }),
+
+  setSongbookImportOpen: (open) => set({ songbookImportOpen: open }),
 
   setArrangement(id) {
     const { song } = get()

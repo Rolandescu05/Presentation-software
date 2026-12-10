@@ -1,4 +1,5 @@
 import type { Service, ServiceSummary } from './service'
+import type { SongbookImportResult, SongbookSource } from './songbooks'
 import type {
   DisplayInfo,
   Folder,
@@ -22,6 +23,7 @@ export const IPC = {
   songDuplicate: 'song:duplicate',
   songMove: 'song:move',
   songsImport: 'songs:import',
+  songbooksImport: 'songbooks:import',
   folderCreate: 'folder:create',
   folderRename: 'folder:rename',
   folderDelete: 'folder:delete',
@@ -76,6 +78,11 @@ export interface OperatorApi {
   moveSong(id: string, folderId: string): Promise<void>
   /** Save imported songs in one transaction; returns their ids. */
   importSongs(songs: Song[]): Promise<string[]>
+  /**
+   * Ask for a folder or zip of songbook ChordPro files and add the songs to the library.
+   * Numbers already imported are kept unless replace is set. Null when the operator cancelled.
+   */
+  importSongbook(source: SongbookSource, replace: boolean): Promise<SongbookImportResult | null>
   createFolder(name: string, parentId: string | null): Promise<Folder>
   renameFolder(id: string, name: string): Promise<void>
   deleteFolder(id: string): Promise<void>

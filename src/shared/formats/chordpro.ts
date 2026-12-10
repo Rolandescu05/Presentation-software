@@ -30,6 +30,8 @@ export function parseChordPro(text: string): ParsedSong {
   const blocks: Block[] = []
   let pending: string[] = []
   let inTab = false
+  let bookCode = ''
+  let bookNumber = ''
 
   const flushPending = (): void => {
     if (pending.length) blocks.push(...linesToBlocks(pending))
@@ -87,6 +89,8 @@ export function parseChordPro(text: string): ParsedSong {
         else if (/^title$/i.test(key)) song.title = v
         else if (/^key$/i.test(key)) song.defaultKey = v
         else if (/^copyright$/i.test(key)) song.copyright = v
+        else if (/^songbook$/i.test(key)) bookCode = v.trim()
+        else if (/^(number|song_?number)$/i.test(key)) bookNumber = v.trim()
         break
       }
       case 'comment':
@@ -139,6 +143,7 @@ export function parseChordPro(text: string): ParsedSong {
   song.sections = sections
   song.order = order
   if (!song.title) song.title = 'Untitled song'
+  if (bookCode && bookNumber) song.songbook = { code: bookCode, number: bookNumber }
   return song
 }
 

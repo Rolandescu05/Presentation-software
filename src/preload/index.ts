@@ -13,6 +13,7 @@ const api: OperatorApi = {
   duplicateSong: (id) => ipcRenderer.invoke(IPC.songDuplicate, id),
   moveSong: (id, folderId) => ipcRenderer.invoke(IPC.songMove, id, folderId),
   importSongs: (songs) => ipcRenderer.invoke(IPC.songsImport, songs),
+  importSongbook: (source, replace) => ipcRenderer.invoke(IPC.songbooksImport, source, replace),
   createFolder: (name, parentId) => ipcRenderer.invoke(IPC.folderCreate, name, parentId),
   renameFolder: (id, name) => ipcRenderer.invoke(IPC.folderRename, id, name),
   deleteFolder: (id) => ipcRenderer.invoke(IPC.folderDelete, id),

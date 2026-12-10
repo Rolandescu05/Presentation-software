@@ -3,6 +3,7 @@ import Database from 'better-sqlite3'
 import { SECTION_STYLES } from '@shared/sections'
 import { cleanBackground } from '@shared/look'
 import { searchKey } from '@shared/search'
+import type { SongbookRef } from '@shared/songbooks'
 import {
   defaultSongStyle,
   type Arrangement,
@@ -104,18 +105,40 @@ export function getLibrary(db: Db): Library {
               (SELECT COUNT(*) FROM song_usage WHERE song_id = s.id AND used_at >= ?) AS usesThisYear
        FROM songs s`
     )
-    .all(new Date(Date.now() - 365 * DAY).toISOString()) as (Omit<LibrarySong, 'titleKey' | 'infoKey' | 'lyricsKey'> & {
+    .all(new Date(Date.now() - 365 * DAY).toISOString()) as (Omit<LibrarySong, 'titleKey' | 'infoKey' | 'lyricsKey' | 'refs' | 'reviewNote'> & {
     lyrics: string | null
   })[]
+  const books = songbookRefs(db)
   const songs = rows
     .map(({ lyrics, ...song }): LibrarySong => ({
       ...song,
+      refs: books.get(song.id)?.refs ?? [],
+      reviewNote: books.get(song.id)?.note ?? '',
       titleKey: searchKey(song.title),
       infoKey: searchKey(`${song.authors} ${song.ccliNumber}`),
       lyricsKey: searchKey(lyrics ?? '')
     }))
     .sort((a, b) => collator.compare(a.title, b.title))
   return { folders, songs }
+}
+
+/** Every song's places in the printed songbooks, for the library list and search. */
+function songbookRefs(db: Db): Map<string, { refs: SongbookRef[]; note: string }> {
+  const rows = db
+    .prepare(
+      `SELECT e.song_id AS songId, b.code, e.number, e.review_note AS note
+       FROM songbook_entries e JOIN songbooks b ON b.id = e.songbook_id
+       ORDER BY b.series, b.edition, b.code`
+    )
+    .all() as { songId: string; code: string; number: string; note: string }[]
+  const out = new Map<string, { refs: SongbookRef[]; note: string }>()
+  for (const r of rows) {
+    const item = out.get(r.songId) ?? { refs: [], note: '' }
+    item.refs.push({ code: r.code, number: r.number })
+    if (r.note) item.note = item.note ? `${item.note}\n${r.note}` : r.note
+    out.set(r.songId, item)
+  }
+  return out
 }
 
 interface SongRow {
