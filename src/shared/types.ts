@@ -1,5 +1,6 @@
 import type { ScriptureContent } from './bible/types'
 import type { SlideElement } from './deck'
+import type { SongbookRef } from './songbooks'
 
 /** Kinds of song sections. Each has its own colour (see sections.ts). */
 export type SectionType =
@@ -122,6 +123,10 @@ export interface LibrarySong {
   lastUsed: string | null
   /** How many times it has been shown live in the last 12 months. */
   usesThisYear: number
+  /** Its numbers in printed songbooks, e.g. DN5 113. Empty for songs from no book. */
+  refs: SongbookRef[]
+  /** What to check against the printed book, from the conversion review. Empty when nothing. */
+  reviewNote: string
 }
 
 export interface Library {

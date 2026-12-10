@@ -225,6 +225,9 @@ export function SongsWorkspace(): ReactNode {
             <button className="secondary" onClick={() => openImport({ paste: true })}>
               Paste lyrics…
             </button>
+            <button className="secondary" onClick={() => useApp.getState().setSongbookImportOpen(true)}>
+              Import songbook…
+            </button>
           </div>
         </div>
       )}

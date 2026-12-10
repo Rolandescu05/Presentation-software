@@ -1,5 +1,6 @@
 import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { queryWords, SEARCH_FIELDS, searchSongs, type SearchField } from '@shared/search'
+import { refText } from '@shared/songbooks'
 import { fold } from '@shared/text'
 import { agoShort, LIBRARY_SORTS, longDate, lastUsedText, sortByUse, type LibrarySort } from '@shared/usage'
 import type { Folder, LibrarySong } from '@shared/types'
@@ -32,6 +33,21 @@ function usageTitle(song: LibrarySong): string {
   return `${lastUsedText(song.lastUsed)}, on ${longDate(song.lastUsed)}. Used ${times} in the last 12 months.`
 }
 
+function songTooltip(song: LibrarySong): string {
+  const lines = [usageTitle(song)]
+  if (song.refs.length) lines.unshift(song.refs.map(refText).join(', '))
+  if (song.reviewNote) lines.push(`Check against the book: ${song.reviewNote.split('\n').join('; ')}`)
+  return `${lines.join('\n')}\nRight-click for editing and more`
+}
+
+/** In a songbook's folder, songs go in book order rather than by title. */
+function inBookOrder(songs: LibrarySong[]): LibrarySong[] {
+  const code = songs[0]?.refs[0]?.code
+  if (!code || !songs.every((s) => s.refs.some((r) => r.code === code))) return songs
+  const num = (s: LibrarySong): string => s.refs.find((r) => r.code === code)!.number
+  return [...songs].sort((a, b) => num(a).localeCompare(num(b), undefined, { numeric: true }))
+}
+
 function SongRow(props: { song: LibrarySong; depth: number; activeId: string | null; onOpen(id: string): void; folder?: string }): ReactNode {
   const { song, depth, activeId, onOpen, folder } = props
   const liveId = useApp((s) => s.liveItem?.id)
@@ -53,14 +69,17 @@ function SongRow(props: { song: LibrarySong; depth: number; activeId: string | n
         onKeyDown={(e) => {
           if (e.key === 'F2') useApp.getState().openEditor(song.id, 'details')
         }}
-        title={`${usageTitle(song)}\nRight-click for editing and more`}
+        title={songTooltip(song)}
       >
         <Icon name="song" size={13} />
+        {song.refs[0] && <span className="tree-ref">{refText(song.refs[0])}</span>}
         <span className="tree-title">
           {song.title}
           {folder && <span className="tree-folder-hint">{folder}</span>}
         </span>
-        {song.language && <span className="tree-lang">{song.language.toUpperCase()}</span>}
+        {song.reviewNote && <span className="badge warn tree-check">Check</span>}
+        {/* A book number already says where the song is from; the title needs the room. */}
+        {song.language && !song.refs[0] && <span className="tree-lang">{song.language.toUpperCase()}</span>}
         <span className={`tree-used ${song.lastUsed ? '' : 'never'}`}>{song.lastUsed ? agoShort(song.lastUsed) : '–'}</span>
       </button>
     </li>
@@ -94,7 +113,7 @@ function FolderNode({ folder, ...props }: TreeProps & { folder: Folder }): React
   const [collapsed, setCollapsed] = useState(false)
   const [dropping, setDropping] = useState(false)
   const children = folders.filter((f) => f.parentId === folder.id)
-  const items = songs.filter((s) => s.folderId === folder.id)
+  const items = inBookOrder(songs.filter((s) => s.folderId === folder.id))
   const count = (id: string): number =>
     songs.filter((s) => s.folderId === id).length + folders.filter((f) => f.parentId === id).reduce((n, f) => n + count(f.id), 0)
   if (searching && count(folder.id) === 0) return null
@@ -180,7 +199,7 @@ export function LibraryPanel({ onOpen, activeId }: { onOpen(id: string): void; a
   const loose = songs.filter((s) => !s.folderId || !folderIds.has(s.folderId))
   // Search results and use order are one list, best match or latest first; otherwise the folder tree.
   const flat = searching || sort !== 'folders'
-  const placeholder = field === 'title' ? 'Search titles' : field === 'lyrics' ? 'Search lyrics' : 'Search titles and lyrics'
+  const placeholder = field === 'title' ? 'Search titles or DN5 113' : field === 'lyrics' ? 'Search lyrics' : 'Search titles, lyrics or DN5 113'
 
   return (
     <section

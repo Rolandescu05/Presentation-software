@@ -33,6 +33,7 @@ import { openBibleDatabase, type BibleDb } from './bible/database'
 import { registerBibleIpc } from './bible/ipc'
 import { slidesUseFile } from './slides/database'
 import { registerSlidesIpc } from './slides/ipc'
+import { registerSongbooksIpc } from './songbooks'
 import { listDisplays } from './displays'
 import { LiveStore } from './live'
 import { MEDIA_EXTENSIONS, MediaStore, registerMediaScheme } from './media'
@@ -257,6 +258,7 @@ if (!app.requestSingleInstanceLock()) {
     bibleDb = openBibleDatabase(join(app.getPath('userData'), 'bibles.sqlite'))
     registerBibleIpc(bibleDb, () => operator)
     registerSlidesIpc(db, media, () => operator, mediaInUse)
+    registerSongbooksIpc(db, () => operator)
     broadcastLive()
     operator = createOperatorWindow()
     operator.once('ready-to-show', () => outputs.apply())

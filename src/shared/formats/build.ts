@@ -18,6 +18,8 @@ export interface ParsedSong {
   format: string
   /** Things the user may want to check, e.g. "No section headings found". */
   warnings: string[]
+  /** The printed songbook and number, from ChordPro {meta: songbook DN5} and {meta: number 113}. */
+  songbook?: { code: string; number: string }
 }
 
 export interface ParsedSection {

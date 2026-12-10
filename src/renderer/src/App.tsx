@@ -14,6 +14,7 @@ import { Present } from './workspaces/Present'
 import { Screens } from './workspaces/Screens'
 import { ServicePanel } from './workspaces/ServicePanel'
 import { ImportDialog } from './workspaces/songs/ImportDialog'
+import { SongbookImportDialog } from './workspaces/songs/SongbookImportDialog'
 import { SongsWorkspace } from './workspaces/songs/SongsWorkspace'
 
 export function App(): ReactNode {
@@ -45,6 +46,7 @@ export function App(): ReactNode {
           {mode !== 'settings' && <ServicePanel />}
         </main>
         <ImportDialog />
+        <SongbookImportDialog />
         <ContextMenuHost />
         <DialogHost />
       </div>

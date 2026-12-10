@@ -240,6 +240,7 @@ export function addMenu(): MenuItem[] {
     { label: 'New song', hint: 'Ctrl+N', onSelect: () => app.openEditor(null, 'lyrics') },
     { label: 'Import song files…', hint: 'Ctrl+I', onSelect: () => app.openImport() },
     { label: 'Paste lyrics…', onSelect: () => app.openImport({ paste: true }) },
+    { label: 'Import songbook…', onSelect: () => app.setSongbookImportOpen(true) },
     'divider',
     { label: 'New folder…', onSelect: () => void newFolder(null) }
   ]

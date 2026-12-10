@@ -221,6 +221,24 @@ Press **+** above the library, `Ctrl+I`, or just **drop files onto the library**
 
 Old files saved in the Windows Central European code page are read correctly, and old-style letters are fixed on import (Romanian ş/ţ become ș/ț, Hungarian õ/û become ő/ű).
 
+### Importing a whole songbook
+
+Printed songbooks (Gyülekezeti énekeskönyv, Dicsérem Neved 1 to 5 and others) come in as a folder or zip of ChordPro files, one song per file. Each file says its book and number:
+
+```
+{title: Jó vagy hozzám}
+{meta: songbook DN5}
+{meta: number 113}
+```
+
+Press **+** above the library and choose **Import songbook…**, then **Choose a folder…** (or **Choose a zip…**). Each book gets its own folder in the library, in book order, and every song shows its number (`DN5 113`). Search finds songs by number: `DN5 113`, `Gy 85`, `DN 113` (every Dicsérem Neved edition) or just `113`.
+
+- **Numbers are kept in their own tables**, not in the titles: a song can be in several books, and each edition of Dicsérem Neved has its own numbers.
+- **Refrains are stored once.** A songbook prints the refrain once after verse 1; the singing order repeats it after every verse. Change the order on the song's **Arrangement** tab.
+- **Review notes**: if the folder or zip has `review-GYE.txt`, `review-DN5.txt` and so on (lines like `GYE 74: check the book`), those songs are listed after the import and marked **Check** in the library.
+- **Importing again** makes no copies. Songs already imported are left as they are, unless you tick **Replace the words and chords…**; then the corrected text replaces the old one and the song's look and folder stay.
+- Every computer that imports the same book gives its songs the same ids, so the libraries of several computers can be kept in step with a server later.
+
 ---
 
 ## Renaming the app
