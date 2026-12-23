@@ -2,12 +2,12 @@
 
 Desktop app (Electron, React, TypeScript, SQLite) for running worship services on Windows 11: songs with chords, Bible passages, custom slides, audio and a service plan. One control window drives an **Audience** output (lyrics only) and a **Stage** output (lyrics with chords, next slide, clock, messages). "Vespers" is a placeholder name.
 
-Read next, when the task needs it:
+**At the start of every new chat**, read `docs/ROADMAP.md` and the newest three files in `docs/tasks/`. Together with this file they show where the project stands. Then read what the task touches:
 
 - `README.md`: every feature as the user sees it, setup on Windows, shortcuts, import formats, code layout.
 - `docs/ARCHITECTURE.md`: how the code works, database tables, limits, where to add things.
 - `docs/DECISIONS.md`: what was decided and why, and what was turned down. Check it before proposing a redesign.
-- `docs/ROADMAP.md`: what is done, known problems, what is untested, what comes next.
+- `docs/tasks/`: one record per finished task, with how it works. Search it for the feature you are about to change.
 
 ## Commands
 
@@ -45,6 +45,12 @@ Before opening a pull request, run `npm run typecheck` and `npm test`, and try t
 - Right-click is the main way to act on songs, folders and service items.
 - The Service panel is on the right of every tab except Settings.
 
-## Keep the docs true
+## Finish every task by writing it down
 
-When a change adds a feature, a table, a decision or a known problem, update `README.md` and the matching file in `docs/` in the same pull request.
+A task is not done until its pull request also has:
+
+1. A record in `docs/tasks/`, from the template in `docs/tasks/README.md`: what was asked, what changed, how it works in detail, decisions, tests, what is left open.
+2. An updated `docs/ROADMAP.md`: move finished items, add new problems and ideas.
+3. Updates to `README.md` for features people use, `docs/ARCHITECTURE.md` for tables, limits and structure, and `docs/DECISIONS.md` for decisions.
+
+Keep this file short, because every chat loads all of it. Details go in `docs/`. If a chat ends before the task does, push the branch and write the state and the next step in the task record.
