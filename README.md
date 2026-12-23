@@ -7,7 +7,7 @@ Presentation software for worship services. One control window on the laptop or 
 
 "Vespers" is a placeholder name. See [Renaming the app](#renaming-the-app).
 
-This is **phase 1**: the app shell, a small demo library and sending slides to fullscreen outputs on other monitors, plus the **Bible**: importing translations and showing verses in up to three languages side by side. Since then the song editor, the service, and custom slides with PowerPoint import and audio have been added; see the sections below.
+The app has a song editor and song imports, songbooks with numbers, Bible translations side by side in up to three languages, a service plan, custom slides with PowerPoint import, audio, and backgrounds. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is done, what is untested and what comes next.
 
 ---
 
@@ -54,11 +54,7 @@ git clone https://github.com/Rolandescu05/Presentation-software.git
 cd Presentation-software
 ```
 
-> While phase 1 is still a pull request (not merged yet), switch to its branch after cloning:
->
-> ```
-> git checkout claude/project-thread-ujtfag
-> ```
+> Make sure you are on the `main` branch, which has the current app. `git checkout main` switches to it.
 
 ### 6. Install the project's packages
 
